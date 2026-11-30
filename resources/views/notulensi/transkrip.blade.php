@@ -57,6 +57,65 @@
 <body class="bg-white text-gray-800 font-sans antialiased min-h-screen flex" x-data="transkripApp()">
 
     @include('partials.sidebar')
+    <!-- SIDEBAR KIRI -->
+    <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 min-h-screen no-print">
+        <div>
+            <!-- LOGO BRIDA KOTA MAKASSAR -->
+            <div class="p-6 border-b border-gray-200 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-[#E52329] flex items-center justify-center text-white font-bold text-xs shadow-sm shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base text-gray-900 tracking-tight leading-tight">BRIDA</h1>
+                    <p class="text-[9px] font-bold text-gray-700 uppercase tracking-wider">KOTA MAKASSAR</p>
+                </div>
+            </div>
+
+            <!-- NAVIGASI MENU -->
+            <nav class="p-4 space-y-3">
+                <!-- HEADER SIGAP NOTULENSI -->
+                <div class="flex items-center gap-2.5 px-2 text-xs font-bold text-gray-900">
+                    <svg class="w-4 h-4 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span>SIGAP Notulensi</span>
+                </div>
+
+                <!-- SUBMENU (POSISI BUAT NOTULEN AKTIF DI BAWAH) -->
+                <div class="pl-4 space-y-2">
+                    <!-- RIWAYAT (NON-AKTIF) -->
+                    <a href="/riwayat-notulensi" 
+                       class="{{ request()->is('riwayat*') ? 'flex items-center gap-2.5 px-4 py-2 bg-[#6B1D1D] text-white text-xs font-bold rounded-2xl shadow-sm transition' : 'flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-800 hover:text-[#6B1D1D] transition' }}">
+                        <svg class="w-4 h-4 {{ request()->is('riwayat*') ? 'text-white' : 'text-gray-700' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Riwayat</span>
+                    </a>
+
+                    <!-- BUAT NOTULEN (AKTIF DI BAGIAN BAWAH) -->
+                    <a href="/buat-notulen" 
+                       class="{{ request()->is('buat-notulen*') || request()->is('transkrip*') || request()->is('/') ? 'flex items-center gap-2.5 px-4 py-2 bg-[#6B1D1D] text-white text-xs font-bold rounded-2xl shadow-sm transition' : 'flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-800 hover:text-[#6B1D1D] transition' }}">
+                        <svg class="w-4 h-4 {{ request()->is('buat-notulen*') || request()->is('transkrip*') || request()->is('/') ? 'text-white' : 'text-gray-700' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span>Buat Notulen</span>
+                    </a>
+                </div>
+            </nav>
+        </div>
+
+        <!-- TOMBOL KELUAR DI BAWAH -->
+        <div class="p-4 border-t border-gray-200">
+            <a href="/" class="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-gray-800 hover:text-red-700 transition">
+                <svg class="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                <span>Keluar</span>
+            </a>
+        </div>
+    </aside>
 
     <!-- AREA KONTEN UTAMA -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
@@ -65,6 +124,8 @@
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 bg-[#D1D5DB] rounded-full shrink-0"></div>
                 <span class="text-xs font-bold text-gray-800 tracking-wider">{{ auth()->user()->name }}</span>
+                <div class="w-9 h-9 bg-[#D1D5DB] rounded-full shrink-0 flex items-center justify-center font-bold text-gray-600 text-xs">U</div>
+                <span class="text-xs font-bold text-gray-800 tracking-wider">USERNAME</span>
             </div>
         </header>
 
@@ -242,12 +303,12 @@
                     </div>
                 </div>
 
-                <!-- TOMBOL AKSI: SIMPAN NOTULENSI & UNDUH PDF (POJOK KANAN BAWAH) -->
+                <!-- TOMBOL AKSI: UNDUH PDF & UNDUH WORD (POJOK KANAN BAWAH) -->
                 <div class="flex items-center justify-end gap-4 pt-2 no-print">
                     <!-- TOMBOL SIMPAN NOTULENSI -->
                     <button type="button" 
                             @click="simpanNotulensi()" 
-                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[140px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
+                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
                         <span class="text-xs font-bold leading-tight">Simpan</span>
                         <span class="text-xs font-bold leading-tight">Notulensi</span>
                     </button>
@@ -255,15 +316,23 @@
                     <!-- TOMBOL UNDUH PDF (.pdf) -->
                     <button type="button" 
                             @click="unduhPdf()" 
-                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[140px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
+                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
                         <span class="text-xs font-bold leading-tight">Unduh PDF</span>
                         <span class="text-[11px] font-medium opacity-90 leading-tight mt-0.5">(.pdf)</span>
+                    </button>
+
+                    <!-- TOMBOL UNDUH WORD (.docx) -->
+                    <button type="button" 
+                            @click="unduhDocx()" 
+                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
+                        <span class="text-xs font-bold leading-tight">Unduh Word</span>
+                        <span class="text-[11px] font-medium opacity-90 leading-tight mt-0.5">(.docx)</span>
                     </button>
                 </div>
             </div>
 
             <!-- ============================================================== -->
-            <!-- POPUP MODAL SUKSES (NOTULENSI BERHASIL DISIMPAN)                -->
+            <!-- POPUP MODAL SUKSES (NOTULENSI BERHASIL DISIMPAN)               -->
             <!-- ============================================================== -->
             <div x-show="showSavedModal" 
                  x-cloak 
@@ -307,7 +376,7 @@
 
                     <!-- TOMBOL OKE -->
                     <button type="button" 
-                            @click="showSavedModal = false; window.location.href = '/buat-notulen';" 
+                            @click="showSavedModal = false; window.location.href = '/riwayat-notulensi';" 
                             class="w-48 py-3 bg-[#701A1E] hover:bg-[#581417] text-white font-extrabold text-sm rounded-full tracking-wider shadow-md hover:shadow-lg transition-all active:scale-95">
                         OKE
                     </button>
@@ -511,6 +580,11 @@
     
                 unduhPdf() {
                     window.print();
+                },
+
+                // Fungsi Unduh Word (.docx dummy trigger)
+                unduhDocx() {
+                    alert('Mengunduh dokumen Word (.docx)...');
                 }
             };
         }

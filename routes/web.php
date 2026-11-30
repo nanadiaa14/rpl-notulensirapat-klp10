@@ -66,3 +66,12 @@ Route::middleware('auth')->group(function () {
         Route::delete('/meetings/{meeting}/note/{meetingNote}', [MeetingNoteController::class, 'destroy']);
     });
 });
+// Halaman Riwayat Notulensi
+Route::get('/riwayat-notulensi', function () {
+    return view('notulensi.riwayat');
+})->name('notulensi.riwayat');
+
+// Halaman Detail Riwayat Notulensi
+Route::get('/riwayat-notulensi/detail', function () {
+    return view('notulensi.detail');
+})->name('notulensi.detail');

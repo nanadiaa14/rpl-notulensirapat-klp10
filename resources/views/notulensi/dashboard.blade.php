@@ -13,6 +13,65 @@
 <body class="bg-[#F8F9FA] text-gray-800 font-sans antialiased min-h-screen flex">
 
     @include('partials.sidebar')
+    <!-- SIDEBAR KIRI -->
+    <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 min-h-screen">
+        <div>
+            <!-- LOGO BRIDA KOTA MAKASSAR -->
+            <div class="p-6 border-b border-gray-200 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-[#E52329] flex items-center justify-center text-white font-bold text-xs shadow-sm shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base text-gray-900 tracking-tight leading-tight">BRIDA</h1>
+                    <p class="text-[9px] font-bold text-gray-700 uppercase tracking-wider">KOTA MAKASSAR</p>
+                </div>
+            </div>
+
+            <!-- NAVIGASI MENU -->
+            <nav class="p-4 space-y-3">
+                <!-- HEADER SIGAP NOTULENSI -->
+                <div class="flex items-center gap-2.5 px-2 text-xs font-bold text-gray-900">
+                    <svg class="w-4 h-4 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span>SIGAP Notulensi</span>
+                </div>
+
+                <!-- SUBMENU -->
+                <div class="pl-4 space-y-2">
+                    <!-- BUAT NOTULEN (AKTIF DI BAGIAN BAWAH) -->
+                    <a href="/buat-notulen" 
+                       class="{{ request()->is('buat-notulen*') || request()->is('/') ? 'flex items-center gap-2.5 px-4 py-2 bg-[#6B1D1D] text-white text-xs font-bold rounded-2xl shadow-sm transition' : 'flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-800 hover:text-[#6B1D1D] transition' }}">
+                        <svg class="w-4 h-4 {{ request()->is('buat-notulen*') || request()->is('/') ? 'text-white' : 'text-gray-700' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span>Buat Notulen</span>
+                    </a>
+
+                    <!-- RIWAYAT -->
+                    <a href="/riwayat-notulensi" 
+                       class="{{ request()->is('riwayat*') ? 'flex items-center gap-2.5 px-4 py-2 bg-[#6B1D1D] text-white text-xs font-bold rounded-2xl shadow-sm transition' : 'flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-800 hover:text-[#6B1D1D] transition' }}">
+                        <svg class="w-4 h-4 {{ request()->is('riwayat*') ? 'text-white' : 'text-gray-700' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Riwayat</span>
+                    </a>
+                </div>
+            </nav>
+        </div>
+
+        <!-- TOMBOL KELUAR -->
+        <div class="p-4 border-t border-gray-200">
+            <a href="/" class="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-gray-800 hover:text-red-700 transition">
+                <svg class="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                <span>Keluar</span>
+            </a>
+        </div>
+    </aside>
 
     <!-- AREA KONTEN UTAMA -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
@@ -235,9 +294,7 @@
                     </template>
                 </div>
 
-                <!-- ============================================================== -->
-                <!-- POPUP MODAL SUKSES (AGENDA RAPAT BERHASIL DISIMPAN)            -->
-                <!-- ============================================================== -->
+                <!-- POPUP MODAL SUKSES -->
                 <div x-show="showSuccessModal" 
                      x-cloak 
                      x-transition:enter="transition ease-out duration-300"
@@ -257,7 +314,6 @@
                          x-transition:leave-end="opacity-0 scale-95"
                          class="bg-white rounded-3xl p-8 sm:p-10 w-full max-w-[390px] shadow-2xl flex flex-col items-center text-center">
                         
-                        <!-- ICON BADGE VERIFIED / GERIGI 8 LEKUK BUNGA DENGAN CENTANG -->
                         <div class="flex items-center justify-center mb-6">
                             <svg class="w-32 h-32" viewBox="45 45 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M 100.0 54.0 C 104.8 54.0, 109.1 62.6, 114.5 64.9 C 120.0 67.1, 129.1 64.0, 132.5 67.5 C 136.0 70.9, 132.9 80.0, 135.1 85.5 C 137.4 90.9, 146.0 95.2, 146.0 100.0 C 146.0 104.8, 137.4 109.1, 135.1 114.5 C 132.9 120.0, 136.0 129.1, 132.5 132.5 C 129.1 136.0, 120.0 132.9, 114.5 135.1 C 109.1 137.4, 104.8 146.0, 100.0 146.0 C 95.2 146.0, 90.9 137.4, 85.5 135.1 C 80.0 132.9, 70.9 136.0, 67.5 132.5 C 64.0 129.1, 67.1 120.0, 64.9 114.5 C 62.6 109.1, 54.0 104.8, 54.0 100.0 C 54.0 95.2, 62.6 90.9, 64.9 85.5 C 67.1 80.0, 64.0 70.9, 67.5 67.5 C 70.9 64.0, 80.0 67.1, 85.5 64.9 C 90.9 62.6, 95.2 54.0, 100.0 54.0 Z" 
@@ -273,12 +329,10 @@
                             </svg>
                         </div>
 
-                        <!-- TEKS NOTIFIKASI -->
                         <h3 class="text-2xl font-black text-gray-900 leading-snug tracking-tight mb-8">
                             Agenda Rapat<br>Berhasil Disimpan!
                         </h3>
 
-                        <!-- TOMBOL OKE -->
                         <button type="button" 
                                 @click="showSuccessModal = false" 
                                 class="w-48 py-3 bg-[#6F1E1E] hover:bg-[#541616] text-white font-extrabold text-sm rounded-full tracking-wider shadow-md hover:shadow-lg transition-all active:scale-95">
