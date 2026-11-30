@@ -173,7 +173,7 @@
 
                     <div class="pt-2 flex flex-col items-start gap-3">
                         <p x-show="formError" x-cloak class="w-full p-3 rounded-xl bg-red-50 text-sm text-red-700 font-semibold whitespace-pre-line" x-text="formError"></p>
-                        <button type="button" @click="simpanAgenda()" :disabled="saving" class="px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold tracking-wide rounded-xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <button type="button" @click="simpanAgenda()" :disabled="saving" class="self-center px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold tracking-wide rounded-xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
                             <span x-text="saving ? 'MENYIMPAN...' : 'SIMPAN'"></span>
                         </button>
                     </div>
