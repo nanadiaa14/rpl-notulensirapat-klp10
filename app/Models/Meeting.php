@@ -12,6 +12,7 @@ class Meeting extends Model
     protected $fillable = [
         'created_by',
         'notulis_id',
+        'notulis_name',
         'title',
         'location',
         'meeting_date',
@@ -46,6 +47,11 @@ class Meeting extends Model
     public function notulis()
     {
         return $this->belongsTo(User::class, 'notulis_id');
+    }
+
+    public function getNotulisDisplayNameAttribute(): string
+    {
+        return $this->notulis_name ?: ($this->notulis?->name ?? '-');
     }
 
     public function isFinalized(): bool

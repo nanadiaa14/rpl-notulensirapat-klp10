@@ -12,7 +12,6 @@
 </head>
 <body class="bg-[#F8F9FA] text-gray-800 font-sans antialiased min-h-screen flex">
 
-    @include('partials.sidebar')
     <!-- SIDEBAR KIRI -->
     <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 min-h-screen">
         <div>
@@ -76,27 +75,35 @@
     <!-- AREA KONTEN UTAMA -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
         <!-- HEADER TOP BAR -->
-        <header class="bg-white border-b border-gray-200 px-8 h-20 flex justify-end items-center">
+        <header class="app-topbar flex justify-between items-center">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#8C5E5E]">Ruang kerja</p>
+                <p class="text-lg font-extrabold text-gray-900">Buat Notulensi</p>
+            </div>
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-gray-300 rounded-full flex items-center justify-center font-bold text-gray-600 text-xs">
-                    U
+                <div class="w-10 h-10 bg-[#F8EDEE] rounded-full flex items-center justify-center font-extrabold text-[#701A1E]">
+                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                 </div>
-                <span class="text-xs font-bold text-gray-800 tracking-wider">{{ auth()->user()->name }}</span>
+                <div>
+                    <p class="text-sm font-bold text-gray-900">{{ auth()->user()->name }}</p>
+                    <p class="text-xs text-gray-500">Akun aktif</p>
+                </div>
             </div>
         </header>
 
         <!-- KONTEN -->
-        <main class="p-8 space-y-6">
+        <main class="px-5 py-8 sm:px-8 space-y-6">
             <!-- HERO WELCOME -->
             <div>
                 <h2 class="text-3xl font-black text-[#6B1D1D] tracking-tight">Selamat Datang!</h2>
+                <p class="mt-2 text-sm text-gray-500">Catat agenda rapat dan siapkan audio untuk dibuat menjadi notulensi.</p>
             </div>
 
             <!-- STATISTIK NOTULENSI -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
+                <div class="app-panel p-6 flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total Notulensi</p>
+                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Total Notulensi</p>
                         <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['total'] }}</h3>
                     </div>
                     <div class="w-10 h-10 bg-red-50 text-[#6B1D1D] rounded-xl flex items-center justify-center shrink-0">
@@ -106,9 +113,9 @@
                     </div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
+                <div class="app-panel p-6 flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Draft</p>
+                        <p class="text-xs font-bold text-amber-600 uppercase tracking-wider">Draft</p>
                         <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['draft'] }}</h3>
                     </div>
                     <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center shrink-0">
@@ -118,9 +125,9 @@
                     </div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
+                <div class="app-panel p-6 flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Selesai</p>
+                        <p class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Selesai</p>
                         <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['selesai'] }}</h3>
                     </div>
                     <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
@@ -135,69 +142,87 @@
             <div x-data="agendaForm()" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start relative">
                 
                 <!-- KOLOM KIRI: SPESIFIKASI & AGENDA RAPAT -->
-                <div class="bg-[#ECECEC] p-6 rounded-2xl space-y-4">
-                    <h3 class="text-base font-extrabold text-[#6B1D1D]">Spesifikasi & Agenda Rapat</h3>
+                <div class="app-panel p-6 sm:p-8 space-y-6">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-[#6B1D1D]">Spesifikasi & Agenda Rapat</h3>
+                        <p class="mt-1 text-sm text-gray-500">Lengkapi informasi rapat sebelum merekam atau mengunggah audio.</p>
+                    </div>
                     
-                    <div class="space-y-3">
+                    <div class="space-y-5">
                         <div>
-                            <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">JUDUL RAPAT</label>
-                            <input type="text" x-model="formKiri.judul" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm">
+                            <label class="block text-xs font-bold text-gray-700 mb-2">Judul rapat</label>
+                            <input type="text" x-model="formKiri.judul" placeholder="Contoh: Rapat evaluasi program kerja" class="w-full">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">LOKASI RAPAT</label>
-                            <input type="text" x-model="formKiri.lokasi" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm">
+                            <label class="block text-xs font-bold text-gray-700 mb-2">Lokasi rapat</label>
+                            <input type="text" x-model="formKiri.lokasi" placeholder="Contoh: Ruang rapat utama" class="w-full">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">PEMIMPIN RAPAT</label>
-                            <input type="text" x-model="formKiri.pemimpin" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm">
-                        </div>
-                        <!-- FIELD NOTULIS -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">NOTULIS</label>
-                            <select name="notulis_id" x-model="formKiri.notulis_id" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm">
-                                @foreach ($pegawai as $p)
-                                    <option value="{{ $p->id }}">{{ $p->name }}</option>
-                                @endforeach
-                            </select>
+                            <label class="block text-xs font-bold text-gray-700 mb-2">Pemimpin rapat</label>
+                            <input type="text" x-model="formKiri.pemimpin" placeholder="Nama pemimpin rapat" class="w-full">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">DAFTAR POIN INTI PEMBAHASAN</label>
-                            <textarea x-model="formKiri.poin" rows="4" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm resize-none"></textarea>
+                            <label class="block text-xs font-bold text-gray-700 mb-2">Notulis</label>
+                            <input type="text" x-model="formKiri.notulis_name" placeholder="Ketik nama notulis" class="w-full">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-2">Daftar poin inti pembahasan</label>
+                            <textarea x-model="formKiri.poin" rows="4" placeholder="Tulis satu poin pembahasan per baris" class="w-full"></textarea>
                         </div>
                     </div>
 
-                    <div class="pt-2 flex flex-col items-center gap-2">
-                        <p x-show="formError" x-cloak class="text-xs text-red-600 font-semibold text-center whitespace-pre-line" x-text="formError"></p>
-                        <button type="button" @click="simpanAgenda()" :disabled="saving" class="px-8 py-2.5 bg-[#6B1D1D] hover:bg-[#541616] text-white text-xs font-bold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <div class="pt-2 flex flex-col items-start gap-3">
+                        <p x-show="formError" x-cloak class="w-full p-3 rounded-xl bg-red-50 text-sm text-red-700 font-semibold whitespace-pre-line" x-text="formError"></p>
+                        <button type="button" @click="simpanAgenda()" :disabled="saving" class="px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold tracking-wide rounded-xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
                             <span x-text="saving ? 'MENYIMPAN...' : 'SIMPAN'"></span>
                         </button>
                     </div>
                 </div>
 
                 <!-- KOLOM KANAN: REKAM / UPLOAD AUDIO INTERAKTIF -->
-                <div x-data="audioRecorder()" class="bg-[#ECECEC] p-6 rounded-2xl space-y-5">
+                <div x-data="audioRecorder()" class="app-panel p-6 sm:p-8 space-y-6">
                     <!-- TAB SWITCHER -->
-                    <div class="bg-white p-1 rounded-full flex shadow-sm">
+                    <div class="bg-slate-100 p-1 rounded-2xl flex">
                         <button type="button" 
                                 @click="tab = 'rekam'" 
-                                :class="tab === 'rekam' ? 'bg-[#D9D9D9] font-extrabold text-[#6B1D1D]' : 'text-[#6B1D1D] font-semibold opacity-70 hover:opacity-100'" 
-                                class="flex-1 py-1.5 rounded-full text-[11px] tracking-wider uppercase transition">
+                                :class="tab === 'rekam' ? 'bg-white font-extrabold text-[#6B1D1D] shadow-sm' : 'text-gray-500 font-semibold hover:text-[#6B1D1D]'" 
+                                class="flex-1 py-2.5 rounded-xl text-xs tracking-wide uppercase transition">
                             REKAM AUDIO
                         </button>
                         <button type="button" 
                                 @click="tab = 'upload'" 
-                                :class="tab === 'upload' ? 'bg-[#D9D9D9] font-extrabold text-[#6B1D1D]' : 'text-[#6B1D1D] font-semibold opacity-70 hover:opacity-100'" 
-                                class="flex-1 py-1.5 rounded-full text-[11px] tracking-wider uppercase transition">
+                                :class="tab === 'upload' ? 'bg-white font-extrabold text-[#6B1D1D] shadow-sm' : 'text-gray-500 font-semibold hover:text-[#6B1D1D]'" 
+                                class="flex-1 py-2.5 rounded-xl text-xs tracking-wide uppercase transition">
                             UPLOAD AUDIO
                         </button>
                     </div>
 
+                    <div class="rounded-2xl border border-gray-100 bg-slate-50 p-5">
+                        <template x-if="hasSavedAgenda">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-[#8C5E5E]">Agenda tersimpan</p>
+                                <h4 class="mt-2 text-lg font-extrabold text-gray-900" x-text="savedAgenda.title"></h4>
+                                <ul class="mt-3 space-y-2 text-sm text-gray-600">
+                                    <template x-for="(topic, index) in savedAgenda.topics" :key="index">
+                                        <li class="flex gap-2">
+                                            <span class="font-bold text-[#701A1E]" x-text="(index + 1) + '.'"></span>
+                                            <span x-text="topic"></span>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </template>
+                        <p x-show="!hasSavedAgenda" class="text-sm leading-relaxed text-gray-500">
+                            Simpan agenda rapat terlebih dahulu. Judul dan poin pembahasan akan tampil di sini.
+                        </p>
+                    </div>
+
                     <!-- AREA REKAM AUDIO -->
                     <template x-if="tab === 'rekam'">
-                        <div class="flex flex-col items-center justify-center space-y-3 py-2">
+                        <div class="flex flex-col items-center justify-center space-y-4 py-4">
                             <div class="relative">
                                 <div :class="isRecording ? 'animate-ping bg-red-400 opacity-75' : ''" class="absolute inset-0 rounded-2xl"></div>
-                                <div class="relative w-16 h-16 bg-[#6B1D1D] rounded-2xl flex items-center justify-center text-white shadow-md">
+                                <div class="relative w-20 h-20 bg-[#6B1D1D] rounded-3xl flex items-center justify-center text-white shadow-md">
                                     <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
                                         <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
                                     </svg>
@@ -211,7 +236,7 @@
                             <button type="button" 
                                     @click="toggleRecording()" 
                                     :class="isRecording ? 'bg-red-700 hover:bg-red-800' : 'bg-[#6B1D1D] hover:bg-[#541616]'"
-                                    class="px-5 py-2 text-white font-bold text-[11px] rounded-xl shadow-sm transition uppercase tracking-wider">
+                                    class="px-6 py-3 text-white font-bold text-sm rounded-xl shadow-sm transition uppercase tracking-wide">
                                 <span x-text="isRecording ? 'STOP REKAMAN' : 'MULAI REKAM AUDIO'"></span>
                             </button>
 
@@ -221,11 +246,11 @@
                             </div>
 
                             <div class="pt-2 flex flex-col items-center gap-2">
-                                <p x-show="audioError" x-cloak class="text-xs text-red-600 font-semibold text-center whitespace-pre-line" x-text="audioError"></p>
-                                <button type="button" @click="submitAudio(meetingId)" :disabled="uploading || !meetingId" class="inline-block px-8 py-2.5 bg-[#6B1D1D] hover:bg-[#541616] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm transition text-center disabled:opacity-50 disabled:cursor-not-allowed">
-                                    <span x-text="uploading ? 'MENGUNGGAH...' : 'UBAH KE TEKS'"></span>
+                                <p x-show="audioError" x-cloak class="text-sm text-red-600 font-semibold text-center whitespace-pre-line" x-text="audioError"></p>
+                                <button type="button" @click="submitAudio(meetingId)" :disabled="uploading || !meetingId" class="inline-block px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold uppercase tracking-wide rounded-xl shadow-sm transition text-center disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <span x-text="uploading ? 'MEMPROSES...' : 'PROSES AUDIO'"></span>
                                 </button>
-                                <p x-show="!meetingId" class="text-[11px] text-gray-500">Simpan agenda rapat di sebelah kiri dulu.</p>
+                                <p x-show="!meetingId" class="text-sm text-gray-500">Simpan agenda rapat terlebih dahulu untuk melanjutkan.</p>
                             </div>
                         </div>
                     </template>
@@ -234,10 +259,10 @@
                     <template x-if="tab === 'upload'">
                         <div class="space-y-4">
                             <div>
-                                <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1.5">
-                                    UNGGAH DOKUMEN AUDIO
+                                <label class="block text-xs font-bold text-gray-700 mb-2">
+                                    Unggah audio rapat
                                 </label>
-                                <label class="flex flex-col items-center justify-center w-full py-6 bg-white rounded-2xl border border-gray-100 shadow-sm cursor-pointer hover:bg-gray-50/80 transition relative overflow-hidden group">
+                                <label class="flex flex-col items-center justify-center w-full py-8 bg-white rounded-2xl border border-dashed border-gray-300 shadow-sm cursor-pointer hover:bg-gray-50 transition relative overflow-hidden group">
                                     <div class="flex flex-col items-center justify-center space-y-2">
                                         <div class="w-12 h-12 rounded-full bg-red-50 text-[#6B1D1D] flex items-center justify-center group-hover:scale-105 transition-transform">
                                             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -245,7 +270,7 @@
                                             </svg>
                                         </div>
                                         <span class="px-4 py-1.5 bg-[#6B1D1D] hover:bg-[#541616] text-white text-[11px] font-bold rounded-lg shadow-sm transition">
-                                            Choose File
+                                            Pilih berkas audio
                                         </span>
                                         <span class="text-[11px] text-gray-600 max-w-[16rem] truncate" x-text="uploadFile ? uploadFile.name : 'Belum ada file dipilih'"></span>
                                     </div>
@@ -253,42 +278,27 @@
                                 </label>
                             </div>
 
-                            <div class="grid grid-cols-3 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
-                                    <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">HARI/TANGGAL</label>
+                                    <label class="block text-xs font-bold text-gray-700 mb-2">Hari/tanggal</label>
                                     <input type="date" x-model="meetingDate" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm text-gray-700">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">WAKTU MULAI</label>
+                                    <label class="block text-xs font-bold text-gray-700 mb-2">Waktu mulai</label>
                                     <input type="time" x-model="timeStart" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm text-gray-700">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">WAKTU SELESAI</label>
+                                    <label class="block text-xs font-bold text-gray-700 mb-2">Waktu selesai</label>
                                     <input type="time" x-model="timeEnd" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm text-gray-700">
                                 </div>
                             </div>
 
-                            <div class="space-y-3">
-                                <div>
-                                    <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">
-                                        JUDUL RAPAT
-                                    </label>
-                                    <input type="text" x-model="formKanan.judul" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-[#6B1D1D] uppercase tracking-wider mb-1">
-                                        DAFTAR POIN INTI PEMBAHASAN
-                                    </label>
-                                    <textarea x-model="formKanan.poin" rows="3" class="w-full px-3.5 py-2 bg-white rounded-xl text-xs font-medium border-none outline-none focus:ring-2 focus:ring-[#6B1D1D] shadow-sm resize-none"></textarea>
-                                </div>
-                            </div>
-
                             <div class="pt-2 flex flex-col items-center gap-2">
-                                <p x-show="audioError" x-cloak class="text-xs text-red-600 font-semibold text-center whitespace-pre-line" x-text="audioError"></p>
-                                <button type="button" @click="submitAudio(meetingId)" :disabled="uploading || !meetingId" class="inline-block px-8 py-2.5 bg-[#6B1D1D] hover:bg-[#541616] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm transition text-center disabled:opacity-50 disabled:cursor-not-allowed">
-                                    <span x-text="uploading ? 'MENGUNGGAH...' : 'UBAH KE TEKS'"></span>
+                                <p x-show="audioError" x-cloak class="text-sm text-red-600 font-semibold text-center whitespace-pre-line" x-text="audioError"></p>
+                                <button type="button" @click="submitAudio(meetingId)" :disabled="uploading || !meetingId" class="inline-block px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold uppercase tracking-wide rounded-xl shadow-sm transition text-center disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <span x-text="uploading ? 'MEMPROSES...' : 'PROSES AUDIO'"></span>
                                 </button>
-                                <p x-show="!meetingId" class="text-[11px] text-gray-500">Simpan agenda rapat di sebelah kiri dulu.</p>
+                                <p x-show="!meetingId" class="text-sm text-gray-500">Simpan agenda rapat terlebih dahulu untuk melanjutkan.</p>
                             </div>
                         </div>
                     </template>
@@ -359,9 +369,10 @@
     
         function agendaForm() {
             return {
-                formKiri: { judul: '', lokasi: '', pemimpin: '', notulis_id: {{ auth()->id() }}, poin: '' },
-                formKanan: { judul: '', poin: '' },
+                formKiri: { judul: '', lokasi: '', pemimpin: '', notulis_name: @json(auth()->user()->name), poin: '' },
                 meetingId: null,
+                savedAgenda: { title: '', topics: [] },
+                hasSavedAgenda: false,
                 saving: false,
                 formError: '',
                 showSuccessModal: false,
@@ -375,11 +386,28 @@
                         .map(t => t.replace(/^\s*([-*\u2022]|\d+[.)])\s*/, '').trim())
                         .filter(t => t !== '');
     
+                    const requiredFields = [
+                        [this.formKiri.judul, 'Judul rapat'],
+                        [this.formKiri.lokasi, 'Lokasi rapat'],
+                        [this.formKiri.pemimpin, 'Pemimpin rapat'],
+                        [this.formKiri.notulis_name, 'Nama notulis'],
+                    ];
+                    const missingFields = requiredFields
+                        .filter(([value]) => !value.trim())
+                        .map(([, label]) => label);
+
+                    if (topics.length === 0) missingFields.push('Daftar poin inti pembahasan');
+                    if (missingFields.length) {
+                        this.formError = missingFields.map(label => label + ' wajib diisi.').join('\n');
+                        this.saving = false;
+                        return;
+                    }
+
                     const payload = {
-                        title: this.formKiri.judul,
-                        location: this.formKiri.lokasi,
-                        meeting_leader: this.formKiri.pemimpin,
-                        notulis_id: this.formKiri.notulis_id,
+                        title: this.formKiri.judul.trim(),
+                        location: this.formKiri.lokasi.trim(),
+                        meeting_leader: this.formKiri.pemimpin.trim(),
+                        notulis_name: this.formKiri.notulis_name.trim(),
                         topics: topics,
                     };
     
@@ -405,8 +433,8 @@
                         }
     
                         this.meetingId = data.data.id;
-                        this.formKanan.judul = this.formKiri.judul;
-                        this.formKanan.poin = topics.join('\n');
+                        this.savedAgenda = { title: payload.title, topics: [...topics] };
+                        this.hasSavedAgenda = true;
                         this.showSuccessModal = true;
                     } catch (e) {
                         this.formError = 'Tidak dapat terhubung ke server.';

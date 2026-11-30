@@ -9,7 +9,6 @@
 </head>
 <body class="bg-[#F8F9FA] text-gray-800 font-sans antialiased min-h-screen flex">
 
-    @include('partials.sidebar')
     <!-- SIDEBAR KIRI -->
     <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 min-h-screen no-print">
         <div>
@@ -74,66 +73,55 @@
     <div class="flex-1 flex flex-col min-h-screen min-w-0 overflow-y-auto">
 
         <!-- Topbar -->
-        <header class="bg-white border-b border-gray-200 px-8 h-20 flex justify-end items-center gap-3">
-            <div class="w-9 h-9 rounded-full bg-gray-300 flex items-center justify-center">
-                <svg class="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
-                </svg>
+        <header class="app-topbar flex justify-between items-center">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#8C5E5E]">Arsip rapat</p>
+                <p class="text-lg font-extrabold text-gray-900">Riwayat Notulensi</p>
             </div>
-            <span class="text-sm font-bold text-gray-800 tracking-wide">{{ auth()->user()->name }}</span>
-        <!-- HEADER TOP BAR -->
-        <header class="bg-white border-b border-gray-200 px-8 py-4 flex justify-end items-center">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-gray-300 rounded-full flex items-center justify-center font-bold text-gray-600 text-xs">
-                    U
+                <div class="w-10 h-10 bg-[#F8EDEE] rounded-full flex items-center justify-center font-extrabold text-[#701A1E]">
+                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                 </div>
-                <span class="text-xs font-bold text-gray-800 tracking-wider">USERNAME</span>
+                <span class="text-sm font-bold text-gray-900">{{ auth()->user()->name }}</span>
             </div>
         </header>
 
         <!-- PAGE CONTENT -->
-        <main class="flex-1 px-8 py-8 space-y-6 max-w-7xl w-full mx-auto">
+        <main class="flex-1 px-5 py-8 sm:px-8 space-y-6 max-w-7xl w-full mx-auto">
 
             <!-- PAGE TITLE -->
-            <h2 class="text-3xl font-black text-[#6B1D1D] tracking-tight">Riwayat Notulensi</h2>
+            <div>
+                <h2 class="text-3xl font-black text-[#6B1D1D] tracking-tight">Riwayat Notulensi</h2>
+                <p class="mt-2 text-sm text-gray-500">Temukan rapat yang sudah selesai dan lihat kembali dokumen notulensinya.</p>
+            </div>
 
             <!-- CARD CONTAINER (PUTIH BERLEKUK HALUS) -->
-            <div class="bg-white rounded-3xl p-8 shadow-sm space-y-6">
+            <div class="app-panel p-5 sm:p-8 space-y-6">
 
                 <!-- CARD TITLE HEADER -->
                 <h3 class="text-2xl font-extrabold text-gray-900 tracking-tight">Daftar Arsip Notulensi</h3>
 
-                <form method="GET" action="{{ route('notulensi.riwayat') }}" class="px-8 pb-5 grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari judul atau topik"
-                           class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#701A1E]/20 focus:border-[#701A1E]">
-                    <input type="text" name="pimpinan" value="{{ request('pimpinan') }}" placeholder="Pimpinan rapat"
-                           class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#701A1E]/20 focus:border-[#701A1E]">
-                    <input type="date" name="tanggal" value="{{ request('tanggal') }}"
-                           class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#701A1E]/20 focus:border-[#701A1E]">
+                <form method="GET" action="{{ route('notulensi.riwayat') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari judul atau topik">
+                    <input type="text" name="pimpinan" value="{{ request('pimpinan') }}" placeholder="Nama pemimpin rapat">
+                    <input type="date" name="tanggal" value="{{ request('tanggal') }}">
                     <div class="flex gap-2">
-                        <button type="submit" class="px-5 py-2 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-bold rounded-xl">Cari</button>
-                        <a href="{{ route('notulensi.riwayat') }}" class="px-5 py-2 border border-gray-200 text-gray-700 text-xs font-bold rounded-xl text-center">Reset</a>
+                        <button type="submit" class="px-5 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-sm font-bold rounded-xl transition">Cari</button>
+                        <a href="{{ route('notulensi.riwayat') }}" class="px-5 py-3 border border-gray-200 text-gray-700 text-sm font-bold rounded-xl text-center hover:bg-gray-50 transition">Reset</a>
                     </div>
                 </form>
 
-                <!-- Divider -->
-                <div class="border-t border-gray-200 mx-8"></div>
-
-                <!-- Table -->
-                <div class="px-8 pb-8">
-                    <table class="w-full mt-5">
-                        <!-- Table Head -->
                 <!-- AREA TABEL DENGAN BACKGROUND ABU-ABU MUDA (SESUAI DESAIN FIGMA) -->
-                <div class="bg-[#F2EFEF] rounded-2xl p-6 overflow-x-auto">
+                <div class="rounded-2xl border border-gray-100 bg-slate-50 p-4 sm:p-6 overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <!-- TABLE HEAD -->
                         <thead>
                             <tr class="border-b border-gray-200/60">
-                                <th class="text-[10px] font-bold text-[#8C5E5E] uppercase tracking-wider pb-4 w-[34%]">AGENDA RAPAT</th>
-                                <th class="text-[10px] font-bold text-[#8C5E5E] uppercase tracking-wider pb-4 w-[22%]">WAKTU DAN DURASI</th>
-                                <th class="text-[10px] font-bold text-[#8C5E5E] uppercase tracking-wider pb-4 w-[18%]">PIMPINAN</th>
-                                <th class="text-[10px] font-bold text-[#8C5E5E] uppercase tracking-wider pb-4 w-[16%]">NOTULIS</th>
-                                <th class="text-[10px] font-bold text-[#8C5E5E] uppercase tracking-wider pb-4 w-[10%] text-right">AKSI</th>
+                                <th class="text-xs font-bold text-gray-500 uppercase tracking-wider pb-4 w-[34%]">Agenda rapat</th>
+                                <th class="text-xs font-bold text-gray-500 uppercase tracking-wider pb-4 w-[22%]">Waktu dan durasi</th>
+                                <th class="text-xs font-bold text-gray-500 uppercase tracking-wider pb-4 w-[18%]">Pemimpin</th>
+                                <th class="text-xs font-bold text-gray-500 uppercase tracking-wider pb-4 w-[16%]">Notulis</th>
+                                <th class="text-xs font-bold text-gray-500 uppercase tracking-wider pb-4 w-[10%] text-right">Aksi</th>
                             </tr>
                         </thead>
 
@@ -146,7 +134,7 @@
                                         ? intdiv($detik, 3600) . 'j ' . intdiv($detik % 3600, 60) . 'm'
                                         : max(1, intdiv($detik, 60)) . 'm';
                                 @endphp
-                                <tr class="border-t border-gray-100">
+                                <tr class="border-t border-gray-200">
                                     <td class="py-5 pr-4">
                                         <span class="text-sm font-bold text-gray-900">{{ $m->title }}</span>
                                     </td>
@@ -158,84 +146,17 @@
                                         <span class="text-sm text-gray-800">{{ $m->meeting_leader }}</span>
                                     </td>
                                     <td class="py-5 pr-4">
-                                        <span class="text-sm font-bold text-gray-900">{{ $m->notulis?->name ?? '-' }}</span>
+                                        <span class="text-sm font-bold text-gray-900">{{ $m->notulis_display_name }}</span>
                                     </td>
                                     <td class="py-5">
-                                        <a href="{{ route('notulensi.detail', $m) }}" class="text-sm font-semibold text-[#701A1E] hover:underline">Detail</a>
+                                        <a href="{{ route('notulensi.detail', $m) }}" class="inline-flex rounded-lg bg-white px-3 py-2 text-sm font-semibold text-[#701A1E] shadow-sm hover:bg-[#F8EDEE]">Lihat</a>
                                     </td>
                                 </tr>
                             @empty
-                                <tr class="border-t border-gray-100">
-                                    <td colspan="5" class="py-10 text-center text-sm text-gray-500">Daftar kosong.</td>
+                                <tr class="border-t border-gray-200">
+                                    <td colspan="5" class="py-12 text-center text-sm text-gray-500">Belum ada notulensi yang cocok dengan pencarian ini.</td>
                                 </tr>
                             @endforelse
-                        <!-- TABLE BODY -->
-                        <tbody class="divide-y divide-gray-200/40">
-                            <!-- ROW 1 -->
-                            <tr>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-extrabold text-gray-900 block leading-snug">
-                                        Evaluasi Proposal Riset Ketahanan Pangan 2026
-                                    </span>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <div class="text-xs font-bold text-[#6B1D1D]">Senin, 21 Agustus</div>
-                                    <div class="text-[11px] text-gray-400 font-semibold mt-0.5">1j 2m</div>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-bold text-gray-800">Agus Salim</span>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-bold text-gray-900">Arman</span>
-                                </td>
-                                <td class="py-5 text-right align-top">
-                                    <a href="/riwayat-notulensi/detail" class="text-xs font-bold text-[#6B1D1D] hover:underline">Detail</a>
-                                </td>
-                            </tr>
-
-                            <!-- ROW 2 -->
-                            <tr>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-extrabold text-gray-900 block leading-snug">
-                                        Rapat Koordinasi Indeks Inovasi Daerah (IID)
-                                    </span>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <div class="text-xs font-bold text-[#6B1D1D]">Senin, 22 Agustus</div>
-                                    <div class="text-[11px] text-gray-400 font-semibold mt-0.5">1j 2m</div>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-bold text-gray-800">Rizky Pratama</span>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-bold text-gray-900">Nadia</span>
-                                </td>
-                                <td class="py-5 text-right align-top">
-                                    <a href="/riwayat-notulensi/detail" class="text-xs font-bold text-[#6B1D1D] hover:underline">Detail</a>
-                                </td>
-                            </tr>
-
-                            <!-- ROW 3 -->
-                            <tr>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-extrabold text-gray-900 block leading-snug">
-                                        Pembahasan HAKI &amp; Hak Paten Produk Inovasi
-                                    </span>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <div class="text-xs font-bold text-[#6B1D1D]">Rabu, 23 Agustus</div>
-                                    <div class="text-[11px] text-gray-400 font-semibold mt-0.5">1j 2m</div>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-bold text-gray-800">Vania Kusuma</span>
-                                </td>
-                                <td class="py-5 pr-4 align-top">
-                                    <span class="text-xs font-bold text-gray-900">Amanda</span>
-                                </td>
-                                <td class="py-5 text-right align-top">
-                                    <a href="/riwayat-notulensi/detail" class="text-xs font-bold text-[#6B1D1D] hover:underline">Detail</a>
-                                </td>
-                            </tr>
                         </tbody>
                     </table>
                     <div class="mt-6">{{ $meetings->links() }}</div>

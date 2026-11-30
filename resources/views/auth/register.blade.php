@@ -12,9 +12,9 @@
 <body class="bg-[#F8F9FA] text-gray-800 font-sans min-h-screen flex flex-col justify-between antialiased" x-data="registerForm()">
 
     <!-- HEADER BRANDING (TOP BAR) -->
-    <header class="w-full bg-white border-b border-gray-100 py-3.5 px-6 lg:px-12 flex items-center justify-between">
+    <header class="app-topbar w-full flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-[#6B1D1D] text-white font-bold rounded-lg flex items-center justify-center text-sm shadow-sm shrink-0">
+            <div class="w-11 h-11 bg-[#6B1D1D] text-white font-bold rounded-2xl flex items-center justify-center text-sm shadow-sm shrink-0">
                 SB
             </div>
             <div>
@@ -33,7 +33,7 @@
         <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
             
             <!-- CARD KIRI: BANNER INFORMASI MAROON -->
-            <div class="lg:col-span-5 bg-[#6B1D1D] text-white p-8 lg:p-10 rounded-2xl flex flex-col justify-between relative overflow-hidden shadow-lg min-h-[460px]">
+            <div class="lg:col-span-5 bg-[#6B1D1D] text-white p-8 lg:p-10 rounded-3xl flex flex-col justify-between relative overflow-hidden shadow-lg min-h-[460px]">
                 <div class="relative z-10 space-y-6">
                     <div>
                         <h2 class="text-2xl lg:text-3xl font-extrabold tracking-tight mb-3">
@@ -78,12 +78,12 @@
             </div>
 
             <!-- CARD KANAN: FORM REGISTRASI -->
-            <div class="lg:col-span-7 bg-white p-7 lg:p-9 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
+            <div class="app-panel lg:col-span-7 p-7 lg:p-9 rounded-3xl flex flex-col justify-between">
                 <div>
                     <!-- Header Form -->
                     <div class="mb-5">
-                        <h3 class="text-xl lg:text-2xl font-extrabold text-[#6B1D1D]">Form Registrasi</h3>
-                        <p class="text-xs text-gray-500 mt-1">Gunakan email dinas bila tersedia. Data akan diverifikasi admin.</p>
+                        <h3 class="text-2xl font-extrabold text-[#6B1D1D]">Form Registrasi</h3>
+                        <p class="text-sm text-gray-500 mt-2">Gunakan email dinas bila tersedia. Data akan diverifikasi admin.</p>
                     </div>
 
                     <!-- FORM REGISTRASI -->

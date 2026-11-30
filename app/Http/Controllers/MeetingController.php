@@ -32,10 +32,19 @@ class MeetingController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
             'meeting_leader' => ['required', 'string', 'max:255'],
+            'notulis_name' => ['required', 'string', 'max:255'],
             'notulis_id' => ['nullable', 'integer', 'exists:users,id'],
 
             'topics' => ['required', 'array', 'min:1', 'max:20'],
             'topics.*' => ['required', 'string', 'max:500'],
+        ], [
+            'title.required' => 'Judul rapat wajib diisi.',
+            'location.required' => 'Lokasi rapat wajib diisi.',
+            'meeting_leader.required' => 'Pemimpin rapat wajib diisi.',
+            'notulis_name.required' => 'Nama notulis wajib diisi.',
+            'topics.required' => 'Daftar poin inti pembahasan wajib diisi.',
+            'topics.min' => 'Tambahkan minimal satu poin inti pembahasan.',
+            'topics.*.required' => 'Setiap poin pembahasan wajib diisi.',
         ]);
 
         $validated['created_by'] = auth()->id();
@@ -80,6 +89,7 @@ class MeetingController extends Controller
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'location' => ['sometimes', 'required', 'string', 'max:255'],
             'meeting_leader' => ['sometimes', 'required', 'string', 'max:255'],
+            'notulis_name' => ['sometimes', 'required', 'string', 'max:255'],
             'notulis_id' => ['sometimes', 'required', 'integer', 'exists:users,id'],
         
             'topics' => ['sometimes', 'required', 'array', 'min:1', 'max:20'],
@@ -88,6 +98,14 @@ class MeetingController extends Controller
             'meeting_date' => ['sometimes', 'nullable', 'date'],
             'time_start' => ['sometimes', 'required_with:time_end', 'date_format:H:i,H:i:s'],
             'time_end' => ['sometimes', 'required_with:time_start', 'date_format:H:i,H:i:s', 'after:time_start'],
+        ], [
+            'title.required' => 'Judul rapat wajib diisi.',
+            'location.required' => 'Lokasi rapat wajib diisi.',
+            'meeting_leader.required' => 'Pemimpin rapat wajib diisi.',
+            'notulis_name.required' => 'Nama notulis wajib diisi.',
+            'topics.required' => 'Daftar poin inti pembahasan wajib diisi.',
+            'topics.min' => 'Tambahkan minimal satu poin inti pembahasan.',
+            'topics.*.required' => 'Setiap poin pembahasan wajib diisi.',
         ]);
 
         if (array_key_exists('meeting_date', $validated) || array_key_exists('time_start', $validated)) {

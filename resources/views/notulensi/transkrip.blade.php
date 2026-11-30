@@ -47,7 +47,7 @@
         'title' => $meeting->title,
         'dateLabel' => $tgl,
         'timeLabel' => $mulai ? ($selesai ? $mulai . ' - ' . $selesai : $mulai) : null,
-        'notulis' => $meeting->notulis?->name ?? auth()->user()->name,
+        'notulis' => $meeting->notulis_display_name,
         'signatureUrl' => ($note && $note->signature_path)
             ? url('/meetings/' . $meeting->id . '/note/' . $note->id . '/signature')
             : null,
@@ -56,7 +56,6 @@
 
 <body class="bg-white text-gray-800 font-sans antialiased min-h-screen flex" x-data="transkripApp()">
 
-    @include('partials.sidebar')
     <!-- SIDEBAR KIRI -->
     <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 min-h-screen no-print">
         <div>
@@ -120,20 +119,24 @@
     <!-- AREA KONTEN UTAMA -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
         <!-- HEADER TOP BAR -->
-        <header class="bg-white border-b border-gray-200 px-8 h-20 flex justify-end items-center no-print">
+        <header class="app-topbar flex justify-between items-center no-print">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#8C5E5E]">Ruang kerja</p>
+                <p class="text-lg font-extrabold text-gray-900">Transkrip Notulensi</p>
+            </div>
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-[#D1D5DB] rounded-full shrink-0"></div>
-                <span class="text-xs font-bold text-gray-800 tracking-wider">{{ auth()->user()->name }}</span>
-                <div class="w-9 h-9 bg-[#D1D5DB] rounded-full shrink-0 flex items-center justify-center font-bold text-gray-600 text-xs">U</div>
-                <span class="text-xs font-bold text-gray-800 tracking-wider">USERNAME</span>
+                <div class="w-10 h-10 bg-[#F8EDEE] rounded-full shrink-0 flex items-center justify-center font-extrabold text-[#701A1E]">
+                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                </div>
+                <span class="text-sm font-bold text-gray-900">{{ auth()->user()->name }}</span>
             </div>
         </header>
 
         <!-- KONTEN TRANSKRIP / ALUR NOTULENSI -->
-        <main class="p-8 space-y-6 max-w-7xl w-full mx-auto print-container">
+        <main class="px-5 py-8 sm:px-8 space-y-6 max-w-7xl w-full mx-auto print-container">
             <div>
-                <h2 class="text-2xl md:text-3xl font-black text-[#701A1E] tracking-tight">Transkrip Notulensi</h2>
-                <p class="text-sm font-semibold text-[#701A1E]/80 mt-1" x-text="title"></p>
+                <h2 class="text-3xl font-black text-[#701A1E] tracking-tight">Transkrip Notulensi</h2>
+                <p class="text-sm text-gray-500 mt-2" x-text="title"></p>
             </div>
 
             <!-- ============================================================== -->
@@ -175,10 +178,10 @@
                     x-ref="editor"
                     data-placeholder="Belum ada isi notulensi. Klik EDIT NOTULENSI lalu tulis hasil rapat di sini."
                     :contenteditable="mode === 'edit'"
-                    :class="mode === 'edit' ? 'focus:ring-2 focus:ring-[#701A1E]/30 bg-[#ECECEC]' : 'bg-[#ECECEC]'"
-                    class="rounded-2xl p-6 min-h-[420px] shadow-sm outline-none text-sm text-[#701A1E] leading-relaxed transition-all"></div>
+                    :class="mode === 'edit' ? 'bg-white border-[#8c4a4d]' : 'bg-white'"
+                    class="app-panel p-7 md:p-9 min-h-[420px] outline-none text-base text-gray-700 leading-relaxed transition-all"></div>
 
-                <p x-show="errorMsg" x-cloak class="text-xs text-red-600 font-semibold whitespace-pre-line" x-text="errorMsg"></p>
+                <p x-show="errorMsg" x-cloak class="text-sm text-red-600 font-semibold whitespace-pre-line" x-text="errorMsg"></p>
 
                 <!-- TOMBOL AKSI SEBELAH KANAN BAWAH -->
                 <div class="flex items-center justify-end gap-4 pt-2">
@@ -213,13 +216,13 @@
             <!-- ============================================================== -->
             <div x-show="mode === 'finalisasi'" x-cloak class="space-y-6">
                 <!-- KARTU ATAS: RINGKASAN NOTULENSI -->
-                <div class="bg-[#ECECEC] rounded-2xl p-6 space-y-3 shadow-sm">
+                <div class="app-panel p-6 md:p-8 space-y-4">
                     <h3 class="text-xl md:text-2xl font-extrabold text-[#701A1E] leading-tight" x-text="title"></h3>
-                    <div class="text-xs font-bold text-[#701A1E] space-y-0.5">
+                    <div class="text-sm font-semibold text-gray-500 space-y-1">
                         <p x-show="dateLabel" x-text="dateLabel"></p>
                         <p x-show="timeLabel" x-text="timeLabel"></p>
                     </div>
-                    <div class="text-xs text-[#701A1E] leading-relaxed pt-1 max-h-64 overflow-y-auto" x-html="summary"></div>
+                    <div class="text-sm text-gray-700 leading-relaxed pt-1 max-h-64 overflow-y-auto" x-html="summary"></div>
                 </div>
 
                 <!-- KARTU BAWAH: MASUKKAN TANDA TANGAN -->
@@ -227,7 +230,7 @@
                     <label class="block text-xs font-bold text-[#701A1E] uppercase tracking-wider">
                         MASUKKAN TANDA TANGAN
                     </label>
-                    <div class="relative bg-[#ECECEC] rounded-2xl p-4 shadow-sm h-64 flex flex-col justify-between">
+                    <div class="relative app-panel p-4 h-64 flex flex-col justify-between">
                         <!-- CANVAS TANDA TANGAN -->
                         <canvas id="signatureCanvas" class="w-full h-full cursor-crosshair rounded-xl"></canvas>
 
@@ -243,7 +246,7 @@
                 </div>
 
                 <!-- TOMBOL SIMPAN FINALISASI -->
-                <p x-show="errorMsg" x-cloak class="text-xs text-red-600 font-semibold whitespace-pre-line text-right" x-text="errorMsg"></p>
+                <p x-show="errorMsg" x-cloak class="text-sm text-red-600 font-semibold whitespace-pre-line text-right" x-text="errorMsg"></p>
                 <div class="flex justify-end pt-2 gap-4">
                     <button type="button" @click="mode = 'baca'" class="px-8 py-3 bg-[#ECECEC] hover:bg-[#dcdcdc] text-[#701A1E] text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95">
                         KEMBALI
@@ -262,16 +265,16 @@
             <!-- ============================================================== -->
             <div x-show="mode === 'selesai'" x-cloak class="space-y-6">
                 <!-- KARTU UTAMA TRANSKRIP NOTULENSI LENGKAP -->
-                <div class="bg-[#ECECEC] rounded-2xl p-8 md:p-10 space-y-6 shadow-sm print-card">
+                <div class="app-panel p-7 md:p-10 space-y-6 print-card">
                     <!-- JUDUL RAPAT / NOTULENSI -->
                     <h3 class="text-2xl md:text-3xl font-extrabold text-[#701A1E] leading-snug" x-text="title"></h3>
 
-                    <p class="text-sm font-semibold text-[#701A1E]">
+                    <p class="text-sm font-semibold text-gray-500">
                         <span x-text="dateLabel"></span><span x-show="dateLabel && timeLabel"> &middot; </span><span x-text="timeLabel"></span>
                     </p>
 
                     <!-- ISI PARAGRAF NOTULENSI -->
-                    <div class="space-y-5 text-sm text-[#701A1E] leading-relaxed text-justify" x-html="summary"></div>
+                    <div class="space-y-5 text-base text-gray-700 leading-relaxed text-justify" x-html="summary"></div>
                         {{-- <p>
                             Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
                         </p>

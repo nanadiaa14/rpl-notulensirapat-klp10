@@ -9,9 +9,9 @@
 <body class="bg-[#F8F9FA] text-gray-800 font-sans min-h-screen flex flex-col justify-between antialiased">
 
     <!-- HEADER BRANDING (TOP BAR) -->
-    <header class="w-full bg-white border-b border-gray-100 py-3 px-6 lg:px-12">
+    <header class="app-topbar w-full flex items-center">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-[#6B1D1D] text-white font-bold rounded-lg flex items-center justify-center text-sm shadow-sm">
+            <div class="w-11 h-11 bg-[#6B1D1D] text-white font-bold rounded-2xl flex items-center justify-center text-sm shadow-sm">
                 SB
             </div>
             <div>
@@ -26,7 +26,7 @@
         <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
             
             <!-- CARD KIRI: BANNER INFORMASI MAROON -->
-            <div class="lg:col-span-5 bg-[#6B1D1D] text-white p-8 lg:p-10 rounded-2xl flex flex-col justify-between relative overflow-hidden shadow-lg min-h-[420px]">
+            <div class="lg:col-span-5 bg-[#6B1D1D] text-white p-8 lg:p-10 rounded-3xl flex flex-col justify-between relative overflow-hidden shadow-lg min-h-[420px]">
                 <div class="relative z-10 space-y-6">
                     <div>
                         <h2 class="text-2xl lg:text-3xl font-extrabold tracking-tight mb-3">
@@ -71,12 +71,12 @@
             </div>
 
             <!-- CARD KANAN: FORM LOGIN -->
-            <div class="lg:col-span-7 bg-white p-8 lg:p-10 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between" x-data="{ showPassword: false }">
+            <div class="app-panel lg:col-span-7 p-8 lg:p-10 rounded-3xl flex flex-col justify-between" x-data="{ showPassword: false }">
                 <div>
                     <!-- Header Form -->
                     <div class="mb-6">
-                        <h3 class="text-xl font-extrabold text-[#6B1D1D]">Login</h3>
-                        <p class="text-xs text-gray-500 mt-1">Gunakan email dinas/username dan kata sandi Anda.</p>
+                        <h3 class="text-2xl font-extrabold text-[#6B1D1D]">Masuk ke akun</h3>
+                        <p class="text-sm text-gray-500 mt-2">Gunakan email, NIP, atau username beserta kata sandi Anda.</p>
                     </div>
 
                     <!-- FORM DISESUAIKAN UNTUK MENGARAHKAN KE ROUTE BUAT-NOTULEN -->
@@ -85,11 +85,11 @@
                         
                         <!-- Input Email/NIP -->
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Email / NIP</label>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Email / NIP / Username</label>
                             <input 
                                 type="text" 
                                 name="login" 
-                                placeholder="Masukkan email atau NIP" 
+                                placeholder="Masukkan email, NIP, atau username" 
                                 value="{{ old('login') }}"
                                 class="w-full px-3.5 py-2.5 text-xs lg:text-sm rounded-lg border border-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
                                 required
@@ -101,7 +101,7 @@
 
                         <!-- Input Kata Sandi + Toggle Eye -->
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1.5">Kata Sandi</label>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Kata Sandi</label>
                             <div class="relative">
                                 <input 
                                     :type="showPassword ? 'text' : 'password'" 

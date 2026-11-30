@@ -5,7 +5,6 @@ use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MeetingNoteController;
 use App\Http\Controllers\TranscriptController;
 use App\Models\Meeting;
-use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -25,7 +24,6 @@ Route::middleware('auth')->group(function () {
             ->count();
     
         return view('notulensi.dashboard', [
-            'pegawai' => User::where('status', 'active')->orderBy('name')->get(['id', 'name']),
             'stats' => ['total' => $total, 'selesai' => $selesai, 'draft' => $total - $selesai],
         ]);
     })->name('notulensi.create');
