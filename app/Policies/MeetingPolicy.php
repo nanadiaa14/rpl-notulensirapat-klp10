@@ -9,6 +9,6 @@ class MeetingPolicy
 {
     public function view(User $user, Meeting $meeting): bool
     {
-        return $user->id === $meeting->created_by || $user->id === $meeting->notulis_id;
+        return (int) $user->id === (int) $meeting->created_by || (int) $user->id === (int) $meeting->notulis_id;
     }
 }

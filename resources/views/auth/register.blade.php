@@ -105,6 +105,7 @@
                                 <input 
                                     type="text" 
                                     name="name" 
+                                    value="{{ old('name') }}"
                                     placeholder="Nama sesuai KTP/Identitas" 
                                     class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
                                     required
@@ -116,7 +117,8 @@
                                 </label>
                                 <input 
                                     type="text" 
-                                    name="identity_number" 
+                                    name="nip" 
+                                    value="{{ old('nip') }}"
                                     placeholder="18 digit NIP / No. Identitas" 
                                     class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
                                     required
@@ -130,6 +132,7 @@
                             <input
                                 type="text"
                                 name="username"
+                                value="{{ old('username') }}"
                                 placeholder="Huruf, angka, strip, atau underscore"
                                 class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
                                 required
@@ -143,6 +146,7 @@
                                 <input 
                                     type="email" 
                                     name="email" 
+                                    value="{{ old('email') }}"
                                     placeholder="nama@email.com / email dinas" 
                                     class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
                                     required
@@ -153,6 +157,7 @@
                                 <input 
                                     type="text" 
                                     name="unit" 
+                                    value="{{ old('unit') }}"
                                     placeholder="Contoh: Bidang Kebijakan / Umum" 
                                     class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
                                     required
@@ -166,7 +171,8 @@
                                 <label class="block text-xs font-bold text-gray-700 mb-1">Nomor WhatsApp Aktif</label>
                                 <input 
                                     type="tel" 
-                                    name="whatsapp" 
+                                    name="nomor_hp" 
+                                    value="{{ old('nomor_hp') }}"
                                     placeholder="08xxxxxxxxxx" 
                                     class="w-full px-3.5 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
                                     required
@@ -262,7 +268,7 @@
                             <label class="flex items-start gap-2.5 text-xs text-gray-600 cursor-pointer">
                                 <input type="checkbox" required class="w-4 h-4 mt-0.5 rounded border-gray-300 text-[#6B1D1D] focus:ring-[#6B1D1D]">
                                 <span>
-                                    Saya menyetujui <a href="#" class="font-semibold text-gray-900 hover:underline">Kebijakan Privasi</a> & <a href="#" class="font-semibold text-gray-900 hover:underline">Syarat Penggunaan</a>.
+                                    Saya menyetujui <button type="button" @click="showTermsModal = true" class="font-semibold text-gray-900 hover:underline cursor-pointer">Kebijakan Privasi &amp; Syarat Penggunaan</button>.
                                 </span>
                             </label>
                         </div>
@@ -276,7 +282,7 @@
                                 Daftar
                             </button>
                             <a 
-                                href="/" 
+                                href="{{ route('login') }}" 
                                 class="px-6 py-2.5 border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold text-xs lg:text-sm rounded-lg transition-all active:scale-[0.99] text-center"
                             >
                                 Batal
@@ -291,8 +297,8 @@
                         !
                     </div>
                     <div>
-                        <span class="font-bold">Prosedur Akun Baru SIGAP BRIDA:</span><br>
-                        Setelah memverifikasi kode OTP email, akun Anda akan berstatus <strong class="font-semibold text-amber-950">Pending</strong> menunggu verifikasi identitas dan penugasan role resmi oleh Administrator BRIDA Kota Makassar.
+                        <span class="font-bold">Informasi Akun SIGAP BRIDA:</span><br>
+                        Setelah mendaftar, akun Anda langsung berstatus <strong class="font-semibold text-amber-950">Aktif</strong> dan siap digunakan untuk masuk menggunakan email, NIP, atau username yang didaftarkan.
                     </div>
                 </div>
 
@@ -301,57 +307,22 @@
         </div>
     </main>
 
-    <!-- ============================================================== -->
-    <!-- POPUP MODAL SUKSES (AKUN BERHASIL DIBUAT)                      -->
-    <!-- ============================================================== -->
-    <div x-show="showSuccessModal" 
-         x-cloak 
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
+    <!-- MODAL KEBIJAKAN PRIVASI & SYARAT PENGGUNAAN -->
+    <div x-show="showTermsModal"
+         x-cloak
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-        
-        <div @click.away="handleRedirectLogin()"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0 scale-95"
-             x-transition:enter-end="opacity-100 scale-100"
-             x-transition:leave="transition ease-in duration-200"
-             x-transition:leave-start="opacity-100 scale-100"
-             x-transition:leave-end="opacity-0 scale-95"
-             class="bg-white rounded-3xl p-8 sm:p-10 w-full max-w-[390px] shadow-2xl flex flex-col items-center text-center">
-            
-            <!-- IKON BADGE GERIGI 8 LEKUK BUNGA DENGAN CENTANG (SAMA PERSIS DENGAN SEBELUMNYA) -->
-            <div class="flex items-center justify-center mb-6">
-                <svg class="w-32 h-32" viewBox="45 45 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <!-- Bentuk Bunga / Gerigi 8 Lekuk -->
-                    <path d="M 100.0 54.0 C 104.8 54.0, 109.1 62.6, 114.5 64.9 C 120.0 67.1, 129.1 64.0, 132.5 67.5 C 136.0 70.9, 132.9 80.0, 135.1 85.5 C 137.4 90.9, 146.0 95.2, 146.0 100.0 C 146.0 104.8, 137.4 109.1, 135.1 114.5 C 132.9 120.0, 136.0 129.1, 132.5 132.5 C 129.1 136.0, 120.0 132.9, 114.5 135.1 C 109.1 137.4, 104.8 146.0, 100.0 146.0 C 95.2 146.0, 90.9 137.4, 85.5 135.1 C 80.0 132.9, 70.9 136.0, 67.5 132.5 C 64.0 129.1, 67.1 120.0, 64.9 114.5 C 62.6 109.1, 54.0 104.8, 54.0 100.0 C 54.0 95.2, 62.6 90.9, 64.9 85.5 C 67.1 80.0, 64.0 70.9, 67.5 67.5 C 70.9 64.0, 80.0 67.1, 85.5 64.9 C 90.9 62.6, 95.2 54.0, 100.0 54.0 Z" 
-                          fill="#E6CCD2" 
-                          stroke="#6F1E1E" 
-                          stroke-width="5" 
-                          stroke-linejoin="round" />
-                    <!-- Simbol Centang Tebal -->
-                    <path d="M 83 104 L 95 118 L 118 88" 
-                          stroke="#6F1E1E" 
-                          stroke-width="6" 
-                          stroke-linecap="round" 
-                          stroke-linejoin="round" />
-                </svg>
+        <div @click.away="showTermsModal = false" class="bg-white rounded-3xl p-7 w-full max-w-lg shadow-2xl space-y-4">
+            <h3 class="text-lg font-extrabold text-[#6B1D1D]">Kebijakan Privasi &amp; Syarat Penggunaan</h3>
+            <div class="text-xs text-gray-600 space-y-2 leading-relaxed">
+                <p>1. Data identitas pegawai (nama, NIP, unit, email, dan nomor kontak) digunakan untuk pencatatan kepemilikan dan otorisasi dokumen notulensi rapat di lingkungan BRIDA Kota Makassar.</p>
+                <p>2. Rekaman audio, transkrip, notulensi, dan tanda tangan digital disimpan secara internal dan hanya dapat diakses oleh pembuat rapat serta notulis yang ditugaskan.</p>
+                <p>3. Pengguna bertanggung jawab menjaga kerahasiaan kredensial akun dan keakuratan isi notulensi sebelum dilakukan finalisasi.</p>
             </div>
-
-            <!-- TEKS NOTIFIKASI -->
-            <h3 class="text-2xl font-black text-gray-900 leading-snug tracking-tight mb-8">
-                Akun Berhasil<br>Dibuat!
-            </h3>
-
-            <!-- TOMBOL OKE -->
-            <button type="button" 
-                    @click="handleRedirectLogin()" 
-                    class="w-48 py-3 bg-[#6F1E1E] hover:bg-[#541616] text-white font-extrabold text-sm rounded-full tracking-wider shadow-md hover:shadow-lg transition-all active:scale-95">
-                OKE
-            </button>
+            <div class="flex justify-end pt-2">
+                <button type="button" @click="showTermsModal = false" class="px-6 py-2.5 bg-[#6B1D1D] hover:bg-[#541616] text-white text-xs font-bold rounded-xl transition cursor-pointer">
+                    Tutup
+                </button>
+            </div>
         </div>
     </div>
 
@@ -361,10 +332,10 @@
             return {
                 showPassword: false,
                 showConfirm: false,
+                showTermsModal: false,
                 password: '',
                 confirmPassword: '',
                 errorMessage: '',
-                showSuccessModal: false,
                 strengthText: 'Lemah',
                 strengthWidth: 15,
                 strengthBarClass: 'bg-red-500',
@@ -412,11 +383,6 @@
                         return;
                     }
                     this.errorMessage = '';
-                },
-
-                handleRedirectLogin() {
-                    this.showSuccessModal = false;
-                    window.location.href = '/';
                 }
             }
         }

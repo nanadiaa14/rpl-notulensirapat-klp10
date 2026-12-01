@@ -134,10 +134,17 @@
 
             <div class="flex items-center justify-end gap-4 pt-2 no-print">
                 <button type="button" onclick="window.print()"
-                        class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[140px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
+                        class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center cursor-pointer">
                     <span class="text-xs font-bold leading-tight">Unduh PDF</span>
                     <span class="text-[11px] font-medium opacity-90 leading-tight mt-0.5">(.pdf)</span>
                 </button>
+                @if ($note)
+                    <a href="{{ route('notulensi.docx', [$meeting, $note]) }}"
+                       class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
+                        <span class="text-xs font-bold leading-tight">Unduh Word</span>
+                        <span class="text-[11px] font-medium opacity-90 leading-tight mt-0.5">(.docx)</span>
+                    </a>
+                @endif
             </div>
         </main>
     </div>

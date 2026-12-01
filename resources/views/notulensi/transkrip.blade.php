@@ -40,7 +40,9 @@
 
 @php
     $note = $meeting->meetingNote;
+    $transcript = $meeting->transcript;
     $tgl = $meeting->meeting_date ? $meeting->meeting_date->copy()->locale('id')->translatedFormat('l, d F Y') : null;
+    $signedDate = $note?->signed_at ? $note->signed_at->copy()->locale('id')->translatedFormat('l, d F Y') : null;
     $mulai = $meeting->time_start ? str_replace(':', '.', substr($meeting->time_start, 0, 5)) : null;
     $selesai = $meeting->time_end ? str_replace(':', '.', substr($meeting->time_end, 0, 5)) : null;
 
@@ -50,9 +52,21 @@
         'status' => $note?->status,
         'summary' => $note?->summary ?? '',
         'title' => $meeting->title,
+        'location' => $meeting->location,
+        'leader' => $meeting->meeting_leader,
+        'topics' => is_array($meeting->topics) ? $meeting->topics : [],
         'dateLabel' => $tgl,
+        'signedDateLabel' => $signedDate,
         'timeLabel' => $mulai ? ($selesai ? $mulai . ' - ' . $selesai : $mulai) : null,
         'notulis' => $meeting->notulis_display_name,
+        'hasAudio' => (bool) $meeting->audio_path,
+        'audioUrl' => $meeting->audio_path ? url('/meetings/' . $meeting->id . '/audio') : null,
+        'aiConfigured' => (bool) ($aiConfigured ?? false),
+        'aiDriver' => $aiDriver ?? null,
+        'transcriptStatus' => $transcript?->processing_status,
+        'transcriptRaw' => $transcript?->raw_text ?? '',
+        'transcriptNormalized' => $transcript?->normalized_text ?? '',
+        'transcriptSegments' => is_array($transcript?->segments) ? $transcript->segments : [],
         'signatureUrl' => ($note && $note->signature_path)
             ? url('/meetings/' . $meeting->id . '/note/' . $note->id . '/signature')
             : null,
@@ -61,63 +75,7 @@
 
 <body class="bg-white text-gray-800 font-sans antialiased min-h-screen flex" x-data="transkripApp()">
 
-    <!-- SIDEBAR KIRI -->
-    <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 min-h-screen no-print">
-        <div>
-            <!-- LOGO BRIDA KOTA MAKASSAR -->
-            <div class="p-6 border-b border-gray-200 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-[#E52329] flex items-center justify-center text-white font-bold text-xs shadow-sm shrink-0">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/>
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="font-extrabold text-base text-gray-900 tracking-tight leading-tight">BRIDA</h1>
-                    <p class="text-[9px] font-bold text-gray-700 uppercase tracking-wider">KOTA MAKASSAR</p>
-                </div>
-            </div>
-
-            <!-- NAVIGASI MENU -->
-            <nav class="p-4 space-y-3">
-                <!-- HEADER SIGAP NOTULENSI -->
-                <div class="flex items-center gap-2.5 px-2 text-xs font-bold text-gray-900">
-                    <svg class="w-4 h-4 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
-                    <span>SIGAP Notulensi</span>
-                </div>
-
-                <!-- SUBMENU -->
-                <div class="pl-4 space-y-2">
-                    <a href="/buat-notulen" 
-                       class="{{ request()->is('buat-notulen*') || request()->is('transkrip*') || request()->is('/') ? 'flex items-center gap-2.5 px-4 py-2 bg-[#6B1D1D] text-white text-xs font-bold rounded-2xl shadow-sm transition' : 'flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-800 hover:text-[#6B1D1D] transition' }}">
-                        <svg class="w-4 h-4 {{ request()->is('buat-notulen*') || request()->is('transkrip*') || request()->is('/') ? 'text-white' : 'text-gray-700' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
-                        <span>Buat Notulen</span>
-                    </a>
-
-                    <a href="/riwayat-notulensi" 
-                       class="{{ request()->is('riwayat*') ? 'flex items-center gap-2.5 px-4 py-2 bg-[#6B1D1D] text-white text-xs font-bold rounded-2xl shadow-sm transition' : 'flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-800 hover:text-[#6B1D1D] transition' }}">
-                        <svg class="w-4 h-4 {{ request()->is('riwayat*') ? 'text-white' : 'text-gray-700' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        <span>Riwayat</span>
-                    </a>
-                </div>
-            </nav>
-        </div>
-
-        <!-- TOMBOL KELUAR DI BAWAH -->
-        <div class="p-4 border-t border-gray-200">
-            <a href="/" class="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-gray-800 hover:text-red-700 transition">
-                <svg class="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-                </svg>
-                <span>Keluar</span>
-            </a>
-        </div>
-    </aside>
+    @include('partials.sidebar')
 
     <!-- AREA KONTEN UTAMA -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
@@ -137,9 +95,117 @@
 
         <!-- KONTEN TRANSKRIP / ALUR NOTULENSI -->
         <main class="px-5 py-8 sm:px-8 space-y-6 max-w-7xl w-full mx-auto print-container">
-            <div>
+            <div class="no-print">
                 <h2 class="text-3xl font-black text-[#701A1E] tracking-tight">Transkrip Notulensi</h2>
                 <p class="text-sm text-gray-500 mt-2" x-text="title"></p>
+            </div>
+
+            <!-- ============================================================== -->
+            <!-- PANEL AUDIO & TRANSKRIPSI AI (HANYA DI MODE BACA / EDIT)       -->
+            <!-- ============================================================== -->
+            <div x-show="mode === 'baca' || mode === 'edit'" class="app-panel p-6 md:p-7 space-y-5 no-print">
+                <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500 font-medium">
+                            <span class="font-bold text-gray-700">Lokasi:</span> <span x-text="location || '-'"></span>
+                            <span>&middot;</span>
+                            <span class="font-bold text-gray-700">Pemimpin:</span> <span x-text="leader || '-'"></span>
+                            <span>&middot;</span>
+                            <span class="font-bold text-gray-700">Notulis:</span> <span x-text="notulis || '-'"></span>
+                        </div>
+                        <template x-if="topics.length > 0">
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                <template x-for="(topic, idx) in topics" :key="idx">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-xs font-medium text-gray-700" x-text="(idx + 1) + '. ' + topic"></span>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold"
+                              :class="{
+                                  'bg-emerald-50 text-emerald-700': transcriptStatus === 'completed',
+                                  'bg-amber-50 text-amber-700': transcriptStatus === 'processing' || transcriptStatus === 'pending',
+                                  'bg-red-50 text-red-700': transcriptStatus === 'failed',
+                                  'bg-gray-100 text-gray-600': !transcriptStatus
+                              }"
+                              x-text="transcriptStatusLabel()"></span>
+
+                        <button type="button"
+                                @click="transkripsikanAi()"
+                                :disabled="transcribing || !hasAudio || !aiConfigured"
+                                class="inline-flex items-center gap-2 px-4 py-2 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-bold rounded-xl shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                            <svg x-show="transcribing" x-cloak class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            </svg>
+                            <span x-text="transcribing ? 'MEMPROSES AI...' : 'Transkripsikan dengan AI'"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <template x-if="hasAudio">
+                    <div class="rounded-2xl bg-slate-50 border border-gray-100 p-4 space-y-2">
+                        <p class="text-xs font-bold text-gray-600 uppercase tracking-wider">Rekaman Audio Rapat</p>
+                        <audio :src="audioUrl" controls class="w-full h-10"></audio>
+                    </div>
+                </template>
+
+                <template x-if="!hasAudio">
+                    <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
+                        Audio rapat belum tersedia. Anda tetap dapat menulis atau menyunting notulensi secara manual di editor di bawah.
+                    </p>
+                </template>
+
+                <template x-if="hasAudio && !aiConfigured">
+                    <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
+                        Transkripsi AI belum aktif karena <code>GEMINI_API_KEY</code> atau <code>OPENAI_API_KEY</code> belum diisi pada berkas <code>.env</code>.
+                    </p>
+                </template>
+
+                <div x-show="hasAudio && aiConfigured && hasEditorContent()" x-cloak class="flex items-center gap-2 text-xs text-gray-600">
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" x-model="overwriteSummary" class="rounded border-gray-300 text-[#701A1E] focus:ring-[#701A1E]">
+                        <span>Timpa draf ringkasan yang sudah ada di editor saat transkripsi AI selesai</span>
+                    </label>
+                </div>
+
+                <p x-show="aiError" x-cloak class="text-xs text-red-600 font-semibold whitespace-pre-line" x-text="aiError"></p>
+                <p x-show="aiNotice" x-cloak class="text-xs text-emerald-700 font-semibold" x-text="aiNotice"></p>
+
+                <template x-if="transcriptNormalized || transcriptRaw">
+                    <div class="border-t border-gray-100 pt-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <button type="button"
+                                    @click="showTranscript = !showTranscript"
+                                    class="text-xs font-bold text-[#701A1E] hover:underline cursor-pointer">
+                                <span x-text="showTranscript ? 'Sembunyikan Teks Transkrip' : 'Lihat Teks Transkrip'"></span>
+                            </button>
+                            <button type="button"
+                                    @click="salinTranskripKeEditor()"
+                                    class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-gray-800 text-xs font-bold rounded-lg transition cursor-pointer">
+                                Salin ke Editor
+                            </button>
+                        </div>
+
+                        <div x-show="showTranscript" x-cloak class="rounded-2xl bg-slate-50 border border-gray-100 p-4 space-y-3 max-h-64 overflow-y-auto">
+                            <p class="text-sm text-gray-700 whitespace-pre-line leading-relaxed" x-text="transcriptNormalized || transcriptRaw"></p>
+
+                            <template x-if="transcriptSegments.length > 0">
+                                <div class="border-t border-gray-200 pt-3 space-y-1.5">
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Segmen Waktu</p>
+                                    <template x-for="(seg, idx) in transcriptSegments" :key="idx">
+                                        <div class="text-xs text-gray-600 flex gap-2">
+                                            <span class="font-mono text-[#701A1E] shrink-0" x-text="formatSegmentRange(seg)"></span>
+                                            <span x-text="seg.text"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
             </div>
 
             <!-- ============================================================== -->
@@ -149,28 +215,28 @@
                 <!-- TOOLBAR FORMATTING (MUNCUL KETIKA MODE === 'edit') -->
                 <div x-show="mode === 'edit'" x-cloak class="flex flex-wrap items-center gap-3">
                     <div class="bg-[#EAEAEA] p-1.5 rounded-2xl flex items-center gap-1 shadow-sm">
-                        <button type="button" @click="format('bold')" class="w-9 h-9 flex items-center justify-center font-extrabold text-sm text-gray-800 hover:bg-white rounded-xl transition">
+                        <button type="button" @click="format('bold')" class="w-9 h-9 flex items-center justify-center font-extrabold text-sm text-gray-800 hover:bg-white rounded-xl transition cursor-pointer">
                             B
                         </button>
-                        <button type="button" @click="format('italic')" class="w-9 h-9 flex items-center justify-center italic font-serif font-bold text-base text-gray-800 hover:bg-white rounded-xl transition">
+                        <button type="button" @click="format('italic')" class="w-9 h-9 flex items-center justify-center italic font-serif font-bold text-base text-gray-800 hover:bg-white rounded-xl transition cursor-pointer">
                             I
                         </button>
-                        <button type="button" @click="format('underline')" class="w-9 h-9 flex items-center justify-center underline font-bold text-sm text-gray-800 hover:bg-white rounded-xl transition">
+                        <button type="button" @click="format('underline')" class="w-9 h-9 flex items-center justify-center underline font-bold text-sm text-gray-800 hover:bg-white rounded-xl transition cursor-pointer">
                             U
                         </button>
                     </div>
 
                     <div class="bg-[#EAEAEA] p-1.5 rounded-2xl flex items-center gap-1 shadow-sm">
-                        <button type="button" @click="format('justifyLeft')" class="w-9 h-9 flex items-center justify-center text-gray-800 hover:bg-white rounded-xl transition">
+                        <button type="button" @click="format('justifyLeft')" class="w-9 h-9 flex items-center justify-center text-gray-800 hover:bg-white rounded-xl transition cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14"/></svg>
                         </button>
-                        <button type="button" @click="format('justifyCenter')" class="w-9 h-9 flex items-center justify-center text-gray-800 hover:bg-white rounded-xl transition">
+                        <button type="button" @click="format('justifyCenter')" class="w-9 h-9 flex items-center justify-center text-gray-800 hover:bg-white rounded-xl transition cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10M5 18h14"/></svg>
                         </button>
-                        <button type="button" @click="format('justifyRight')" class="w-9 h-9 flex items-center justify-center text-gray-800 hover:bg-white rounded-xl transition">
+                        <button type="button" @click="format('justifyRight')" class="w-9 h-9 flex items-center justify-center text-gray-800 hover:bg-white rounded-xl transition cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M10 12h10M6 18h14"/></svg>
                         </button>
-                        <button type="button" @click="format('justifyFull')" class="w-9 h-9 flex items-center justify-center text-gray-800 hover:bg-white rounded-xl transition">
+                        <button type="button" @click="format('justifyFull')" class="w-9 h-9 flex items-center justify-center text-gray-800 hover:bg-white rounded-xl transition cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                         </button>
                     </div>
@@ -192,12 +258,12 @@
                         <div class="flex gap-4">
                             <button type="button" 
                                     @click="mode = 'edit'" 
-                                    class="px-8 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95">
+                                    class="px-8 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95 cursor-pointer">
                                 EDIT NOTULENSI
                             </button>
                             <button type="button" 
-                                    @click="bukaFinalisasi()"
-                                    class="px-10 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95">
+                                    @click="bukaFinalisasi()" 
+                                    class="px-10 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95 cursor-pointer">
                                 FINALISASI
                             </button>
                         </div>
@@ -207,7 +273,7 @@
                         <button type="button"
                                 @click="simpanCatatan()"
                                 :disabled="busy"
-                                class="px-10 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                                class="px-10 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                             <span x-text="busy ? 'MENYIMPAN...' : 'SIMPAN'"></span>
                         </button>
                     </template>
@@ -235,13 +301,13 @@
                     </label>
                     <div class="relative app-panel p-4 h-64 flex flex-col justify-between">
                         <!-- CANVAS TANDA TANGAN -->
-                        <canvas id="signatureCanvas" class="w-full h-full cursor-crosshair rounded-xl"></canvas>
+                        <canvas id="signatureCanvas" class="w-full h-full cursor-crosshair rounded-xl touch-none"></canvas>
 
                         <!-- TOMBOL ULANGI DI POJOK KANAN BAWAH CANVAS -->
                         <div class="absolute bottom-4 right-6">
                             <button type="button" 
                                     @click="clearCanvas()" 
-                                    class="text-xs font-bold text-[#701A1E] uppercase tracking-wider hover:underline transition">
+                                    class="text-xs font-bold text-[#701A1E] uppercase tracking-wider hover:underline transition cursor-pointer">
                                 ULANGI
                             </button>
                         </div>
@@ -251,13 +317,13 @@
                 <!-- TOMBOL SIMPAN FINALISASI -->
                 <p x-show="errorMsg" x-cloak class="text-sm text-red-600 font-semibold whitespace-pre-line text-right" x-text="errorMsg"></p>
                 <div class="flex justify-end pt-2 gap-4">
-                    <button type="button" @click="mode = 'baca'" class="px-8 py-3 bg-[#ECECEC] hover:bg-[#dcdcdc] text-[#701A1E] text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95">
+                    <button type="button" @click="mode = 'baca'" class="px-8 py-3 bg-[#ECECEC] hover:bg-[#dcdcdc] text-[#701A1E] text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95 cursor-pointer">
                         KEMBALI
                     </button>
                     <button type="button"
                             @click="simpanFinalisasi()"
                             :disabled="busy"
-                            class="px-10 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                            class="px-10 py-3 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-extrabold uppercase tracking-wider rounded-2xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                         <span x-text="busy ? 'MENYIMPAN...' : 'SIMPAN'"></span>
                     </button>
                 </div>
@@ -278,18 +344,11 @@
 
                     <!-- ISI PARAGRAF NOTULENSI -->
                     <div class="space-y-5 text-base text-gray-700 leading-relaxed text-justify" x-html="summary"></div>
-                        {{-- <p>
-                            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-                        </p>
-                        <p>
-                            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-                        </p> --}}
-                    </div>
 
                     <!-- TANGGAL DAN TANDA TANGAN NOTULEN (POJOK KANAN BAWAH) -->
                     <div class="flex justify-end pt-6">
                         <div class="text-center min-w-[220px] flex flex-col items-center">
-                            <p class="text-sm font-bold text-[#701A1E]" x-text="dateLabel"></p>
+                            <p class="text-sm font-bold text-[#701A1E]" x-text="signedDateLabel || dateLabel"></p>
 
                             <!-- HASIL TANDA TANGAN DIGITAL DARI CANVAS -->
                             <div class="h-20 my-2 flex items-center justify-center">
@@ -309,12 +368,12 @@
                     </div>
                 </div>
 
-                <!-- TOMBOL AKSI: UNDUH PDF & UNDUH WORD (POJOK KANAN BAWAH) -->
+                <!-- TOMBOL AKSI: SIMPAN, UNDUH PDF & UNDUH WORD (POJOK KANAN BAWAH) -->
                 <div class="flex items-center justify-end gap-4 pt-2 no-print">
                     <!-- TOMBOL SIMPAN NOTULENSI -->
                     <button type="button" 
                             @click="simpanNotulensi()" 
-                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
+                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center cursor-pointer">
                         <span class="text-xs font-bold leading-tight">Simpan</span>
                         <span class="text-xs font-bold leading-tight">Notulensi</span>
                     </button>
@@ -322,7 +381,7 @@
                     <!-- TOMBOL UNDUH PDF (.pdf) -->
                     <button type="button" 
                             @click="unduhPdf()" 
-                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
+                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center cursor-pointer">
                         <span class="text-xs font-bold leading-tight">Unduh PDF</span>
                         <span class="text-[11px] font-medium opacity-90 leading-tight mt-0.5">(.pdf)</span>
                     </button>
@@ -330,7 +389,7 @@
                     <!-- TOMBOL UNDUH WORD (.docx) -->
                     <button type="button" 
                             @click="unduhDocx()" 
-                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
+                            class="bg-[#701A1E] hover:bg-[#581417] text-white rounded-2xl w-[150px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center cursor-pointer">
                         <span class="text-xs font-bold leading-tight">Unduh Word</span>
                         <span class="text-[11px] font-medium opacity-90 leading-tight mt-0.5">(.docx)</span>
                     </button>
@@ -383,7 +442,7 @@
                     <!-- TOMBOL OKE -->
                     <button type="button" 
                             @click="showSavedModal = false; window.location.href = '/riwayat-notulensi';" 
-                            class="w-48 py-3 bg-[#701A1E] hover:bg-[#581417] text-white font-extrabold text-sm rounded-full tracking-wider shadow-md hover:shadow-lg transition-all active:scale-95">
+                            class="w-48 py-3 bg-[#701A1E] hover:bg-[#581417] text-white font-extrabold text-sm rounded-full tracking-wider shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer">
                         OKE
                     </button>
                 </div>
@@ -394,12 +453,19 @@
     <!-- SCRIPT ALPINE.JS & LOGIKA TANDA TANGAN & UNDUH DOKUMEN -->
     <script>
         window.__TRANSKRIP = @json($transkripData);
-    
+
+        function resolveInitialMode(d) {
+            if (d.status === 'finalized') return 'selesai';
+            const requested = new URLSearchParams(window.location.search).get('mode');
+            if (requested === 'edit') return 'edit';
+            if ((requested === 'baca' || requested === 'finalisasi') && d.noteId) return requested;
+            return d.noteId ? 'baca' : 'edit';
+        }
+
         function transkripApp() {
             const d = window.__TRANSKRIP;
-            const params = new URLSearchParams(window.location.search);
-            const awal = d.status === 'finalized' ? 'selesai' : (params.get('mode') || (d.noteId ? 'baca' : 'edit'));
-    
+            const awal = resolveInitialMode(d);
+
             return {
                 mode: awal,
                 meetingId: d.meetingId,
@@ -407,41 +473,61 @@
                 status: d.status,
                 summary: d.summary,
                 title: d.title,
+                location: d.location,
+                leader: d.leader,
+                topics: d.topics || [],
                 dateLabel: d.dateLabel,
+                signedDateLabel: d.signedDateLabel,
                 timeLabel: d.timeLabel,
                 notulis: d.notulis,
+                hasAudio: d.hasAudio,
+                audioUrl: d.audioUrl,
+                aiConfigured: d.aiConfigured,
+                aiDriver: d.aiDriver,
+                transcriptStatus: d.transcriptStatus,
+                transcriptRaw: d.transcriptRaw,
+                transcriptNormalized: d.transcriptNormalized,
+                transcriptSegments: d.transcriptSegments || [],
+                showTranscript: false,
+                overwriteSummary: false,
+                transcribing: false,
+                aiError: '',
+                aiNotice: '',
                 signatureData: d.signatureUrl,
-    
+
                 busy: false,
                 errorMsg: '',
                 showSavedModal: false,
-    
+
                 canvas: null,
                 ctx: null,
                 isDrawing: false,
                 hasDrawn: false,
-    
+
                 init() {
                     this.$refs.editor.innerHTML = this.summary;
+                    if (this.mode === 'finalisasi') {
+                        this.$nextTick(() => this.initCanvas());
+                    }
                 },
-    
+
                 async api(method, url, body) {
                     const headers = {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                     };
                     const opts = { method: method, credentials: 'same-origin', headers: headers };
-    
+
                     if (body instanceof FormData) {
                         opts.body = body;
                     } else if (body) {
                         headers['Content-Type'] = 'application/json';
                         opts.body = JSON.stringify(body);
                     }
-    
+
                     const res = await fetch(url, opts);
                     const data = await res.json().catch(() => null);
-    
+
                     if (!res.ok) {
                         let msg = 'Terjadi kesalahan (kode ' + res.status + ').';
                         if (data && data.errors) msg = Object.values(data.errors).flat().join('\n');
@@ -450,27 +536,109 @@
                     }
                     return data;
                 },
-    
+
+                transcriptStatusLabel() {
+                    switch (this.transcriptStatus) {
+                        case 'completed': return 'Transkrip siap';
+                        case 'processing': return 'Memproses transkrip';
+                        case 'pending': return 'Menunggu transkrip';
+                        case 'failed': return 'Transkrip gagal';
+                        default: return 'Belum ditranskrip';
+                    }
+                },
+
+                hasEditorContent() {
+                    return (this.$refs.editor?.innerText || '').trim() !== '';
+                },
+
+                formatSegmentRange(seg) {
+                    const fmt = (sec) => {
+                        if (sec === null || sec === undefined || isNaN(sec)) return '--:--';
+                        const s = Math.max(0, Math.floor(Number(sec)));
+                        const m = String(Math.floor(s / 60)).padStart(2, '0');
+                        const rem = String(s % 60).padStart(2, '0');
+                        return `${m}:${rem}`;
+                    };
+                    return `[${fmt(seg.start)} - ${fmt(seg.end)}]`;
+                },
+
+                async transkripsikanAi() {
+                    this.aiError = '';
+                    this.aiNotice = '';
+                    this.transcribing = true;
+                    this.transcriptStatus = 'processing';
+
+                    try {
+                        const res = await this.api('POST', '/meetings/' + this.meetingId + '/transcript/generate', {
+                            overwrite_summary: this.overwriteSummary,
+                        });
+                        const t = res.data?.transcript;
+                        const n = res.data?.meeting_note;
+
+                        if (t) {
+                            this.transcriptStatus = t.processing_status;
+                            this.transcriptRaw = t.raw_text || '';
+                            this.transcriptNormalized = t.normalized_text || '';
+                            this.transcriptSegments = Array.isArray(t.segments) ? t.segments : [];
+                            this.showTranscript = true;
+                        }
+
+                        if (n) {
+                            this.noteId = n.id;
+                            this.status = n.status;
+                            this.summary = n.summary || '';
+                            this.$refs.editor.innerHTML = this.summary;
+                        }
+
+                        this.aiNotice = res.message || 'Transkripsi dan draf notulensi berhasil dibuat.';
+                    } catch (e) {
+                        this.transcriptStatus = 'failed';
+                        this.aiError = e.message;
+                    } finally {
+                        this.transcribing = false;
+                    }
+                },
+
+                salinTranskripKeEditor() {
+                    const text = (this.transcriptNormalized || this.transcriptRaw || '').trim();
+                    if (!text) return;
+
+                    const escapeHtml = (str) => str
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;');
+
+                    const html = text
+                        .split(/\n+/)
+                        .map(line => line.trim())
+                        .filter(Boolean)
+                        .map(line => `<p>${escapeHtml(line)}</p>`)
+                        .join('');
+
+                    this.$refs.editor.innerHTML = html;
+                    this.mode = 'edit';
+                },
+
                 format(command) {
                     document.execCommand(command, false, null);
                 },
-    
+
                 async simpanCatatan() {
                     this.errorMsg = '';
                     const html = this.$refs.editor.innerHTML;
-    
+
                     if (this.$refs.editor.innerText.trim() === '') {
                         this.errorMsg = 'Isi notulensi tidak boleh kosong.';
                         return;
                     }
-    
+
                     this.busy = true;
                     try {
                         const base = '/meetings/' + this.meetingId + '/note';
                         const data = this.noteId
                             ? await this.api('PATCH', base + '/' + this.noteId, { summary: html })
                             : await this.api('POST', base, { summary: html });
-    
+
                         this.noteId = data.data.id;
                         this.status = data.data.status;
                         this.summary = data.data.summary;
@@ -482,7 +650,7 @@
                         this.busy = false;
                     }
                 },
-    
+
                 bukaFinalisasi() {
                     this.errorMsg = '';
                     if (!this.noteId) {
@@ -492,28 +660,30 @@
                     this.mode = 'finalisasi';
                     this.$nextTick(() => this.initCanvas());
                 },
-    
+
                 initCanvas() {
                     this.canvas = document.getElementById('signatureCanvas');
                     if (!this.canvas) return;
-    
+
                     this.ctx = this.canvas.getContext('2d');
                     this.hasDrawn = false;
-    
+
                     const rect = this.canvas.getBoundingClientRect();
-                    this.canvas.width = rect.width;
-                    this.canvas.height = rect.height;
-    
+                    const dpr = Math.max(window.devicePixelRatio || 1, 1);
+                    this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+                    this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+                    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
                     this.ctx.strokeStyle = '#701A1E';
                     this.ctx.lineWidth = 2.5;
                     this.ctx.lineCap = 'round';
                     this.ctx.lineJoin = 'round';
-    
+
                     this.canvas.onmousedown = (e) => this.startDrawing(e);
                     this.canvas.onmousemove = (e) => this.draw(e);
                     this.canvas.onmouseup = () => this.stopDrawing();
                     this.canvas.onmouseleave = () => this.stopDrawing();
-    
+
                     this.canvas.ontouchstart = (e) => {
                         e.preventDefault();
                         this.startDrawing(e.touches[0]);
@@ -524,14 +694,14 @@
                     };
                     this.canvas.ontouchend = () => this.stopDrawing();
                 },
-    
+
                 startDrawing(e) {
                     this.isDrawing = true;
                     const rect = this.canvas.getBoundingClientRect();
                     this.ctx.beginPath();
                     this.ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
                 },
-    
+
                 draw(e) {
                     if (!this.isDrawing) return;
                     const rect = this.canvas.getBoundingClientRect();
@@ -539,37 +709,41 @@
                     this.ctx.stroke();
                     this.hasDrawn = true;
                 },
-    
+
                 stopDrawing() {
                     this.isDrawing = false;
                 },
-    
+
                 clearCanvas() {
                     if (this.ctx && this.canvas) {
-                        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                        const rect = this.canvas.getBoundingClientRect();
+                        this.ctx.clearRect(0, 0, rect.width || this.canvas.width, rect.height || this.canvas.height);
                         this.hasDrawn = false;
                     }
                 },
-    
+
                 async simpanFinalisasi() {
                     this.errorMsg = '';
-    
+
                     if (!this.canvas || !this.hasDrawn) {
                         this.errorMsg = 'Tanda tangan masih kosong.';
                         return;
                     }
-    
+
                     this.busy = true;
                     try {
                         const blob = await new Promise((resolve) => this.canvas.toBlob(resolve, 'image/png'));
                         const fd = new FormData();
                         fd.append('signature', blob, 'tanda-tangan.png');
-    
+
                         const base = '/meetings/' + this.meetingId + '/note/' + this.noteId;
                         await this.api('POST', base + '/signature', fd);
-                        await this.api('POST', base + '/finalize');
-    
+                        const finalized = await this.api('POST', base + '/finalize');
+
                         this.signatureData = this.canvas.toDataURL('image/png');
+                        if (finalized && finalized.signed_date_label) {
+                            this.signedDateLabel = finalized.signed_date_label;
+                        }
                         this.status = 'finalized';
                         this.mode = 'selesai';
                         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -579,18 +753,18 @@
                         this.busy = false;
                     }
                 },
-    
+
                 simpanNotulensi() {
                     this.showSavedModal = true;
                 },
-    
+
                 unduhPdf() {
                     window.print();
                 },
 
-                // Fungsi Unduh Word (.docx dummy trigger)
                 unduhDocx() {
-                    alert('Mengunduh dokumen Word (.docx)...');
+                    if (!this.noteId) return;
+                    window.location.href = '/meetings/' + this.meetingId + '/note/' + this.noteId + '/docx';
                 }
             };
         }

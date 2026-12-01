@@ -4,18 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\Meeting;
 use App\Models\MeetingNote;
+use App\Support\DocxExporter;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class MeetingNoteController extends Controller
 {
-    # Menampilkan notulen berdasarkan meeting_id
+    // Menampilkan notulen berdasarkan meeting_id
     public function show(Meeting $meeting)
     {
         $meetingNote = $meeting->meetingNote;
 
-        if (!$meetingNote) {
+        if (! $meetingNote) {
             return response()->json(['message' => 'Notulen belum tersedia.'], 404);
         }
 
@@ -25,7 +28,7 @@ class MeetingNoteController extends Controller
         ]);
     }
 
-    # Membuat draft notulen
+    // Membuat draft notulen
     public function store(Request $request, Meeting $meeting)
     {
         if ($meeting->meetingNote) {
@@ -48,7 +51,7 @@ class MeetingNoteController extends Controller
         ], 201);
     }
 
-    # Memperbarui isi notulen
+    // Memperbarui isi notulen
     public function update(Request $request, Meeting $meeting, MeetingNote $meetingNote)
     {
         if ($meetingNote->meeting_id != $meeting->id) {
@@ -73,7 +76,7 @@ class MeetingNoteController extends Controller
         ]);
     }
 
-    # Menampilkan gambar tanda tangan (disk private)
+    // Menampilkan gambar tanda tangan (disk private)
     public function signature(Meeting $meeting, MeetingNote $meetingNote)
     {
         abort_unless(
@@ -86,7 +89,7 @@ class MeetingNoteController extends Controller
         return Storage::disk('local')->response($meetingNote->signature_path);
     }
 
-    # Upload e-signature
+    // Upload e-signature
     public function uploadSignature(Request $request, Meeting $meeting, MeetingNote $meetingNote)
     {
         if ($meetingNote->meeting_id != $meeting->id) {
@@ -107,7 +110,7 @@ class MeetingNoteController extends Controller
         }
 
         $signaturePath = $request->file('signature')->store(
-            'meetings/' . $meeting->id . '/signatures',
+            'meetings/'.$meeting->id.'/signatures',
             'local'
         );
 
@@ -119,10 +122,10 @@ class MeetingNoteController extends Controller
             'message' => 'Tanda tangan berhasil diunggah.',
             'data' => [
                 'signature_path' => $meetingNote->signature_path,
-        ]]);
+            ]]);
     }
 
-    # Finalisasi notulen
+    // Finalisasi notulen
     public function finalize(Meeting $meeting, MeetingNote $meetingNote)
     {
         if ($meetingNote->meeting_id != $meeting->id) {
@@ -133,7 +136,7 @@ class MeetingNoteController extends Controller
             return response()->json(['message' => 'Notulen sudah difinalisasi.'], 422);
         }
 
-        if (!$meetingNote->signature_path) {
+        if (! $meetingNote->signature_path) {
             return response()->json(['message' => 'Tanda tangan belum diunggah.'], 422);
         }
 
@@ -142,13 +145,35 @@ class MeetingNoteController extends Controller
             'signed_at' => now(),
         ]);
 
+        $freshNote = $meetingNote->fresh();
+
         return response()->json([
             'message' => 'Notulen berhasil difinalisasi.',
-            'data' => $meetingNote->fresh(),
+            'data' => $freshNote,
+            'signed_date_label' => $freshNote->signed_at?->copy()->locale('id')->translatedFormat('l, d F Y'),
         ]);
     }
 
-    # Menghapus draft notulen
+    public function downloadDocx(Meeting $meeting, MeetingNote $meetingNote, DocxExporter $exporter): Response
+    {
+        abort_unless((int) $meetingNote->meeting_id === (int) $meeting->id, 404);
+
+        $bytes = $exporter->generate($meeting->loadMissing('notulis'), $meetingNote);
+
+        $exportPath = 'meetings/'.$meeting->id.'/exports/notulensi-'.$meeting->id.'.docx';
+        Storage::disk('local')->put($exportPath, $bytes);
+        $meetingNote->update(['docx_path' => $exportPath]);
+
+        $slug = Str::slug((string) $meeting->title);
+        $filename = ($slug !== '' ? $slug : 'notulensi-'.$meeting->id).'.docx';
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    // Menghapus draft notulen
     public function destroy(Meeting $meeting, MeetingNote $meetingNote)
     {
         if ($meetingNote->meeting_id != $meeting->id) {

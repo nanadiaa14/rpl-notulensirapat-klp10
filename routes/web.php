@@ -5,6 +5,7 @@ use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MeetingNoteController;
 use App\Http\Controllers\TranscriptController;
 use App\Models\Meeting;
+use App\Services\TranscriptionService;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -17,29 +18,25 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/buat-notulen', function () {
-        $total = Meeting::milik(auth()->id())->count();
-        $selesai = Meeting::milik(auth()->id())
-            ->whereHas('meetingNote', fn ($q) => $q->where('status', 'finalized'))
-            ->count();
-    
-        return view('notulensi.dashboard', [
-            'stats' => ['total' => $total, 'selesai' => $selesai, 'draft' => $total - $selesai],
-        ]);
-    })->name('notulensi.create');
-    
+    Route::get('/buat-notulen', [MeetingController::class, 'create'])->name('notulensi.create');
+
     Route::get('/riwayat-notulensi', [MeetingController::class, 'archive'])->name('notulensi.riwayat');
 
     Route::get('/meetings', [MeetingController::class, 'index']);
     Route::post('/meetings', [MeetingController::class, 'store']);
 
     Route::middleware('can:view,meeting')->group(function () {
-        Route::get('/transkrip-notulensi/{meeting}', function (Meeting $meeting) {
-            return view('notulensi.transkrip', ['meeting' => $meeting->load('meetingNote', 'transcript')]);
+        Route::get('/transkrip-notulensi/{meeting}', function (Meeting $meeting, TranscriptionService $transcriptionService) {
+            return view('notulensi.transkrip', [
+                'meeting' => $meeting->load('meetingNote', 'transcript', 'notulis'),
+                'aiConfigured' => $transcriptionService->isConfigured(),
+                'aiDriver' => $transcriptionService->activeDriver(),
+            ]);
         })->name('notulensi.transkrip');
-        
+
         Route::get('/riwayat-notulensi/{meeting}', function (Meeting $meeting) {
             abort_unless($meeting->isFinalized(), 404);
+
             return view('notulensi.detail', ['meeting' => $meeting->load('meetingNote', 'notulis')]);
         })->name('notulensi.detail');
 
@@ -53,6 +50,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/meetings/{meeting}/transcript', [TranscriptController::class, 'show']);
         Route::post('/meetings/{meeting}/transcript', [TranscriptController::class, 'store']);
+        Route::post('/meetings/{meeting}/transcript/generate', [TranscriptController::class, 'generate'])->name('notulensi.transcript.generate');
         Route::patch('/meetings/{meeting}/transcript/{transcript}', [TranscriptController::class, 'update']);
         Route::delete('/meetings/{meeting}/transcript/{transcript}', [TranscriptController::class, 'destroy']);
 
@@ -62,6 +60,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/meetings/{meeting}/note/{meetingNote}/signature', [MeetingNoteController::class, 'signature']);
         Route::post('/meetings/{meeting}/note/{meetingNote}/signature', [MeetingNoteController::class, 'uploadSignature']);
         Route::post('/meetings/{meeting}/note/{meetingNote}/finalize', [MeetingNoteController::class, 'finalize']);
+        Route::get('/meetings/{meeting}/note/{meetingNote}/docx', [MeetingNoteController::class, 'downloadDocx'])->name('notulensi.docx');
         Route::delete('/meetings/{meeting}/note/{meetingNote}', [MeetingNoteController::class, 'destroy']);
     });
 });

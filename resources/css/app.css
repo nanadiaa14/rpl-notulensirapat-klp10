@@ -5,62 +5,66 @@
     color-scheme: light;
 }
 
-body {
-    background-color: #f6f7fb;
+@layer base {
+    body {
+        background-color: #f6f7fb;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+    select,
+    textarea {
+        min-height: 3rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid #dfe4ec;
+        border-radius: 0.875rem;
+        background-color: #fff;
+        color: #1f2937;
+        font-size: 0.9375rem;
+        line-height: 1.5;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
+    select:focus,
+    textarea:focus {
+        border-color: #8c4a4d;
+        outline: none;
+        box-shadow: 0 0 0 4px rgb(112 26 30 / 12%);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: #9aa3b2;
+    }
+
+    textarea {
+        min-height: 8rem;
+        resize: vertical;
+    }
 }
 
-.app-topbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    min-height: 5rem;
-    padding: 1rem clamp(1.25rem, 3vw, 2.5rem);
-    border-bottom: 1px solid #e8ebf2;
-    background: rgb(255 255 255 / 92%);
-    backdrop-filter: blur(12px);
-}
-
-.app-panel {
-    border: 1px solid #e8ebf2;
-    border-radius: 1.5rem;
-    background: #fff;
-    box-shadow: 0 12px 32px rgb(24 39 75 / 6%);
-}
-
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
-select,
-textarea {
-    min-height: 3rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid #dfe4ec;
-    border-radius: 0.875rem;
-    background-color: #fff;
-    color: #1f2937;
-    font-size: 0.9375rem;
-    line-height: 1.5;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
-select:focus,
-textarea:focus {
-    border-color: #8c4a4d;
-    outline: none;
-    box-shadow: 0 0 0 4px rgb(112 26 30 / 12%);
-}
-
-input::placeholder,
-textarea::placeholder {
-    color: #9aa3b2;
-}
-
-textarea {
-    min-height: 8rem;
-    resize: vertical;
-}
-
-@media (max-width: 640px) {
+@layer components {
     .app-topbar {
-        min-height: 4.5rem;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        min-height: 5rem;
+        padding: 1rem clamp(1.25rem, 3vw, 2.5rem);
+        border-bottom: 1px solid #e8ebf2;
+        background: rgb(255 255 255 / 92%);
+        backdrop-filter: blur(12px);
+    }
+
+    .app-panel {
+        border: 1px solid #e8ebf2;
+        border-radius: 1.5rem;
+        background: #fff;
+        box-shadow: 0 12px 32px rgb(24 39 75 / 6%);
+    }
+
+    @media (max-width: 640px) {
+        .app-topbar {
+            min-height: 4.5rem;
+        }
     }
 }

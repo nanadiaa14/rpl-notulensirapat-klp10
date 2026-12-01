@@ -3,27 +3,53 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meeting;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Carbon\Carbon;
 
 class MeetingController extends Controller
 {
-    # Menampilkan seluruh meeting
+    public function create()
+    {
+        $userId = auth()->id();
+
+        $total = Meeting::milik($userId)->count();
+        $selesai = Meeting::milik($userId)
+            ->whereHas('meetingNote', fn ($q) => $q->where('status', 'finalized'))
+            ->count();
+
+        $drafts = Meeting::with(['meetingNote', 'transcript', 'notulis'])
+            ->milik($userId)
+            ->whereDoesntHave('meetingNote', fn ($q) => $q->where('status', 'finalized'))
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        return view('notulensi.dashboard', [
+            'stats' => [
+                'total' => $total,
+                'selesai' => $selesai,
+                'draft' => $total - $selesai,
+            ],
+            'drafts' => $drafts,
+        ]);
+    }
+
+    // Menampilkan seluruh meeting
     public function index()
     {
         $meetings = Meeting::with(['creator', 'notulis'])
             ->milik(auth()->id())
             ->latest()
             ->get();
-        
+
         return response()->json([
             'message' => 'Daftar meeting berhasil diambil.',
             'data' => $meetings,
         ]);
     }
 
-    # Membuat meeting baru
+    // Membuat meeting baru
     public function store(Request $request)
     {
         $request->merge(['topics' => $this->cleanTopics($request->input('topics'))]);
@@ -58,7 +84,7 @@ class MeetingController extends Controller
         ], 201);
     }
 
-    # Menampilkan detail sebuah meeting
+    // Menampilkan detail sebuah meeting
     public function show(Meeting $meeting)
     {
         $meeting->load([
@@ -74,30 +100,30 @@ class MeetingController extends Controller
         ]);
     }
 
-    # Memperbarui data meeting 
+    // Memperbarui data meeting
     public function update(Request $request, Meeting $meeting)
     {
         if ($meeting->isFinalized()) {
             return response()->json(['message' => 'Meeting yang notulennya sudah difinalisasi tidak dapat diubah.'], 422);
         }
-        
+
         if ($request->has('topics')) {
             $request->merge(['topics' => $this->cleanTopics($request->input('topics'))]);
         }
-        
+
         $validated = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'location' => ['sometimes', 'required', 'string', 'max:255'],
             'meeting_leader' => ['sometimes', 'required', 'string', 'max:255'],
             'notulis_name' => ['sometimes', 'required', 'string', 'max:255'],
             'notulis_id' => ['sometimes', 'required', 'integer', 'exists:users,id'],
-        
+
             'topics' => ['sometimes', 'required', 'array', 'min:1', 'max:20'],
             'topics.*' => ['required', 'string', 'max:500'],
-        
+
             'meeting_date' => ['sometimes', 'nullable', 'date'],
             'time_start' => ['sometimes', 'required_with:time_end', 'date_format:H:i,H:i:s'],
-            'time_end' => ['sometimes', 'required_with:time_start', 'date_format:H:i,H:i:s', 'after:time_start'],
+            'time_end' => ['sometimes', 'required_with:time_start', 'date_format:H:i,H:i:s', 'different:time_start'],
         ], [
             'title.required' => 'Judul rapat wajib diisi.',
             'location.required' => 'Lokasi rapat wajib diisi.',
@@ -111,7 +137,7 @@ class MeetingController extends Controller
         if (array_key_exists('meeting_date', $validated) || array_key_exists('time_start', $validated)) {
             $base = $validated['meeting_date'] ?? $meeting->meeting_date;
             $time = $validated['time_start'] ?? $meeting->time_start;
-        
+
             if ($base && $time) {
                 $validated['meeting_date'] = Carbon::parse($base)->setTimeFromTimeString($time);
             }
@@ -125,7 +151,7 @@ class MeetingController extends Controller
         ]);
     }
 
-    # Upload audio meeting
+    // Upload audio meeting
     public function uploadAudio(Request $request, Meeting $meeting)
     {
         if ($meeting->isFinalized()) {
@@ -133,7 +159,7 @@ class MeetingController extends Controller
         }
 
         $validated = $request->validate([
-            'audio' => ['required', 'file', 'mimes:mp3,wav,m4a,ogg,webm', 'max:102400'],
+            'audio' => ['required', 'file', 'mimes:mp3,wav,m4a,mp4,aac,ogg,webm', 'max:102400'],
             'source' => ['required', 'in:record,upload'],
 
             // jalur rekam: waktu dari jam perangkat saat rekaman mulai dan berhenti
@@ -143,7 +169,7 @@ class MeetingController extends Controller
             // jalur upload: diisi manual oleh user
             'meeting_date' => ['required_if:source,upload', 'date'],
             'time_start' => ['required_if:source,upload', 'date_format:H:i'],
-            'time_end' => ['required_if:source,upload', 'date_format:H:i', 'after:time_start'],
+            'time_end' => ['required_if:source,upload', 'date_format:H:i', 'different:time_start'],
 
             'audio_duration' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -155,8 +181,11 @@ class MeetingController extends Controller
             $end = Carbon::parse($validated['recorded_end_at'])->timezone($tz);
         } else {
             $date = Carbon::parse($validated['meeting_date'], $tz)->format('Y-m-d');
-            $start = Carbon::parse($date . ' ' . $validated['time_start'], $tz);
-            $end = Carbon::parse($date . ' ' . $validated['time_end'], $tz);
+            $start = Carbon::parse($date.' '.$validated['time_start'], $tz);
+            $end = Carbon::parse($date.' '.$validated['time_end'], $tz);
+            if ($end->lessThanOrEqualTo($start)) {
+                $end->addDay();
+            }
         }
 
         // durasi audio dari frontend (timer rekaman); kalau kosong, pakai selisih jam
@@ -166,7 +195,7 @@ class MeetingController extends Controller
             Storage::disk('local')->delete($meeting->audio_path);
         }
 
-        $audioPath = $request->file('audio')->store('meetings/' . $meeting->id . '/audio', 'local');
+        $audioPath = $request->file('audio')->store('meetings/'.$meeting->id.'/audio', 'local');
 
         $meeting->update([
             'audio_path' => $audioPath,
@@ -193,14 +222,14 @@ class MeetingController extends Controller
         return Storage::disk('local')->response($meeting->audio_path);
     }
 
-    # Menghapus audio meeting.
+    // Menghapus audio meeting.
     public function deleteAudio(Meeting $meeting)
     {
         if ($meeting->isFinalized()) {
             return response()->json(['message' => 'Meeting yang notulennya sudah difinalisasi tidak dapat diubah.'], 422);
         }
 
-        if (!$meeting->audio_path) {
+        if (! $meeting->audio_path) {
             return response()->json([
                 'message' => 'Meeting belum memiliki file audio.',
             ], 404);
@@ -220,7 +249,7 @@ class MeetingController extends Controller
         ]);
     }
 
-    # Menghapus meeting.
+    // Menghapus meeting.
     public function destroy(Meeting $meeting)
     {
         if ($meeting->isFinalized()) {
@@ -228,7 +257,7 @@ class MeetingController extends Controller
         }
 
         $meeting->delete();
-        Storage::disk('local')->deleteDirectory('meetings/' . $meeting->id);
+        Storage::disk('local')->deleteDirectory('meetings/'.$meeting->id);
 
         return response()->json(['message' => 'Meeting berhasil dihapus.']);
     }
@@ -236,25 +265,47 @@ class MeetingController extends Controller
     public function archive(Request $request)
     {
         $request->validate([
+            'status' => ['nullable', 'in:finalized,draft'],
             'tanggal' => ['nullable', 'date'],
             'pimpinan' => ['nullable', 'string', 'max:255'],
             'q' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $meetings = Meeting::with('notulis')
-            ->milik(auth()->id())
-            ->whereHas('meetingNote', fn ($q) => $q->where('status', 'finalized'))
+        $status = $request->input('status', 'finalized');
+
+        $query = Meeting::with($status === 'draft' ? ['notulis', 'meetingNote', 'transcript'] : ['notulis', 'meetingNote'])
+            ->milik(auth()->id());
+
+        if ($status === 'draft') {
+            $query->whereDoesntHave('meetingNote', fn ($q) => $q->where('status', 'finalized'));
+        } else {
+            $query->whereHas('meetingNote', fn ($q) => $q->where('status', 'finalized'));
+        }
+
+        $meetings = $query
             ->when($request->filled('tanggal'), fn ($q) => $q->whereDate('meeting_date', $request->input('tanggal')))
-            ->when($request->filled('pimpinan'), fn ($q) => $q->where('meeting_leader', 'like', '%' . $request->input('pimpinan') . '%'))
+            ->when($request->filled('pimpinan'), fn ($q) => $q->whereRaw("meeting_leader LIKE ? ESCAPE '!'", ['%'.$this->escapeLike((string) $request->input('pimpinan')).'%']))
             ->when($request->filled('q'), function ($q) use ($request) {
-                $keyword = '%' . $request->input('q') . '%';
-                $q->where(fn ($w) => $w->where('title', 'like', $keyword)->orWhere('topics', 'like', $keyword));
+                $keyword = '%'.$this->escapeLike((string) $request->input('q')).'%';
+                $q->where(fn ($w) => $w->whereRaw("title LIKE ? ESCAPE '!'", [$keyword])->orWhereRaw("topics LIKE ? ESCAPE '!'", [$keyword]));
             })
-            ->latest('meeting_date')
+            ->when(
+                $status === 'draft',
+                fn ($q) => $q->latest('created_at'),
+                fn ($q) => $q->latest('meeting_date')
+            )
             ->paginate(10)
             ->withQueryString();
 
-        return view('notulensi.riwayat', ['meetings' => $meetings]);
+        return view('notulensi.riwayat', [
+            'meetings' => $meetings,
+            'status' => $status,
+        ]);
+    }
+
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 
     private function cleanTopics(mixed $topics): array
