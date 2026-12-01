@@ -9,6 +9,11 @@
     <style>
         [x-cloak] { display: none !important; }
 
+        @page {
+            size: A4 portrait;
+            margin: 20mm;
+        }
+
         @media print {
             aside, header, .no-print {
                 display: none !important;

@@ -8,6 +8,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         [x-cloak] { display: none !important; }
+
+        @page {
+            size: A4 portrait;
+            margin: 20mm;
+        }
         #editor:empty::before {
             content: attr(data-placeholder);
             color: rgba(112, 26, 30, 0.45);

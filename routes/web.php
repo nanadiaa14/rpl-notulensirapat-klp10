@@ -59,6 +59,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/meetings/{meeting}/note', [MeetingNoteController::class, 'show']);
         Route::post('/meetings/{meeting}/note', [MeetingNoteController::class, 'store']);
         Route::patch('/meetings/{meeting}/note/{meetingNote}', [MeetingNoteController::class, 'update']);
+        Route::get('/meetings/{meeting}/note/{meetingNote}/signature', [MeetingNoteController::class, 'signature']);
         Route::post('/meetings/{meeting}/note/{meetingNote}/signature', [MeetingNoteController::class, 'uploadSignature']);
         Route::post('/meetings/{meeting}/note/{meetingNote}/finalize', [MeetingNoteController::class, 'finalize']);
         Route::delete('/meetings/{meeting}/note/{meetingNote}', [MeetingNoteController::class, 'destroy']);
