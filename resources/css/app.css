@@ -6,6 +6,10 @@
 }
 
 @layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
     body {
         background-color: #f6f7fb;
     }
@@ -66,5 +70,11 @@
         .app-topbar {
             min-height: 4.5rem;
         }
+    }
+}
+
+@media print {
+    .no-print {
+        display: none !important;
     }
 }

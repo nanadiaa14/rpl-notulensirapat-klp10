@@ -158,6 +158,10 @@ class MeetingNoteController extends Controller
     {
         abort_unless((int) $meetingNote->meeting_id === (int) $meeting->id, 404);
 
+        if ($meetingNote->status !== 'finalized' || ! $meetingNote->signature_path) {
+            abort(422, 'Notulensi harus difinalisasi dan ditandatangani terlebih dahulu sebelum mengunduh dokumen.');
+        }
+
         $bytes = $exporter->generate($meeting->loadMissing('notulis'), $meetingNote);
 
         $exportPath = 'meetings/'.$meeting->id.'/exports/notulensi-'.$meeting->id.'.docx';

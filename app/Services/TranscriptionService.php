@@ -14,7 +14,9 @@ use Throwable;
 
 class TranscriptionService
 {
-    private const GEMINI_INLINE_MAX_BYTES = 18 * 1024 * 1024;
+    public function __construct(
+        private GeminiNotulensiService $geminiService
+    ) {}
 
     public function activeDriver(): ?string
     {
@@ -56,6 +58,15 @@ class TranscriptionService
             throw new RuntimeException('Layanan transkripsi AI belum dikonfigurasi. Isi GEMINI_API_KEY atau OPENAI_API_KEY pada file .env.');
         }
 
+        if ($driver === 'gemini') {
+            $result = $this->geminiService->processMeetingAudio($meeting, $overwriteSummary);
+
+            return [
+                'transcript' => $result['transcript'],
+                'meeting_note' => $result['meeting_note'],
+            ];
+        }
+
         $transcript = Transcript::updateOrCreate(
             ['meeting_id' => $meeting->id],
             [
@@ -71,10 +82,7 @@ class TranscriptionService
             }
 
             $mimeType = $this->resolveMimeType($meeting->audio_path);
-
-            $result = $driver === 'openai'
-                ? $this->transcribeWithOpenAi($meeting, $bytes, $mimeType)
-                : $this->transcribeWithGemini($meeting, $bytes, $mimeType);
+            $result = $this->transcribeWithOpenAi($meeting, $bytes, $mimeType);
 
             $rawText = trim((string) ($result['raw_text'] ?? ''));
             if ($rawText === '') {
@@ -128,112 +136,6 @@ class TranscriptionService
 
             throw new RuntimeException('Gagal memproses transkripsi audio dengan AI: '.$e->getMessage(), 0, $e);
         }
-    }
-
-    /**
-     * @return array{raw_text: string, normalized_text: string, segments: array<int, array{start: float|null, end: float|null, text: string}>, summary_html: string}
-     */
-    private function transcribeWithGemini(Meeting $meeting, string $bytes, string $mimeType): array
-    {
-        $apiKey = (string) config('services.gemini.api_key');
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
-        $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
-
-        $uploadedFileName = null;
-
-        try {
-            if (strlen($bytes) > self::GEMINI_INLINE_MAX_BYTES) {
-                $upload = $this->uploadToGeminiFilesApi($baseUrl, $apiKey, $bytes, $mimeType);
-                $uploadedFileName = $upload['name'];
-                $mediaPart = [
-                    'fileData' => [
-                        'mimeType' => $mimeType,
-                        'fileUri' => $upload['uri'],
-                    ],
-                ];
-            } else {
-                $mediaPart = [
-                    'inlineData' => [
-                        'mimeType' => $mimeType,
-                        'data' => base64_encode($bytes),
-                    ],
-                ];
-            }
-
-            $response = Http::timeout(180)
-                ->withHeaders([
-                    'x-goog-api-key' => $apiKey,
-                ])
-                ->post("{$baseUrl}/models/{$model}:generateContent", [
-                    'contents' => [
-                        [
-                            'parts' => [
-                                ['text' => $this->buildGeminiPrompt($meeting)],
-                                $mediaPart,
-                            ],
-                        ],
-                    ],
-                    'generationConfig' => [
-                        'responseMimeType' => 'application/json',
-                    ],
-                ]);
-
-            if (! $response->successful()) {
-                $apiMsg = $response->json('error.message') ?? ('HTTP '.$response->status());
-                throw new RuntimeException('Gemini API mengembalikan error: '.$apiMsg);
-            }
-
-            $text = (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');
-            $decoded = $this->decodeJsonText($text);
-
-            return [
-                'raw_text' => (string) ($decoded['raw_text'] ?? ''),
-                'normalized_text' => (string) ($decoded['normalized_text'] ?? ($decoded['raw_text'] ?? '')),
-                'segments' => is_array($decoded['segments'] ?? null) ? $decoded['segments'] : [],
-                'summary_html' => (string) ($decoded['summary_html'] ?? ''),
-            ];
-        } finally {
-            if ($uploadedFileName) {
-                try {
-                    Http::timeout(15)
-                        ->withHeaders(['x-goog-api-key' => $apiKey])
-                        ->delete($baseUrl.'/'.ltrim($uploadedFileName, '/'));
-                } catch (Throwable) {
-                    // Abaikan kegagalan pembersihan file sementara di Gemini Files API.
-                }
-            }
-        }
-    }
-
-    /**
-     * @return array{name: string, uri: string}
-     */
-    private function uploadToGeminiFilesApi(string $baseUrl, string $apiKey, string $bytes, string $mimeType): array
-    {
-        $uploadUrl = str_contains($baseUrl, '/v1beta')
-            ? str_replace('/v1beta', '/upload/v1beta/files?uploadType=media', $baseUrl)
-            : $baseUrl.'/upload/v1beta/files?uploadType=media';
-
-        $response = Http::timeout(180)
-            ->withHeaders([
-                'x-goog-api-key' => $apiKey,
-            ])
-            ->withBody($bytes, $mimeType)
-            ->post($uploadUrl);
-
-        if (! $response->successful()) {
-            $apiMsg = $response->json('error.message') ?? ('HTTP '.$response->status());
-            throw new RuntimeException('Gagal mengunggah audio ke Gemini Files API: '.$apiMsg);
-        }
-
-        $name = (string) data_get($response->json(), 'file.name', '');
-        $uri = (string) data_get($response->json(), 'file.uri', '');
-
-        if ($uri === '') {
-            throw new RuntimeException('Respon Gemini Files API tidak menyertakan URI berkas.');
-        }
-
-        return ['name' => $name, 'uri' => $uri];
     }
 
     /**
@@ -300,36 +202,6 @@ class TranscriptionService
             'segments' => $segments,
             'summary_html' => (string) ($decoded['summary_html'] ?? ''),
         ];
-    }
-
-    private function buildGeminiPrompt(Meeting $meeting): string
-    {
-        $topics = is_array($meeting->topics) && count($meeting->topics)
-            ? implode('; ', $meeting->topics)
-            : '-';
-
-        return <<<PROMPT
-Transkripsikan rekaman audio rapat ini dalam Bahasa Indonesia secara akurat, lalu susun draf notulensi rapat yang rapi dan formal.
-
-Konteks rapat:
-- Judul: {$meeting->title}
-- Lokasi: {$meeting->location}
-- Pemimpin Rapat: {$meeting->meeting_leader}
-- Notulis: {$meeting->notulis_display_name}
-- Poin Inti Pembahasan: {$topics}
-
-Kembalikan HANYA JSON valid dengan struktur persis berikut:
-{
-  "raw_text": "transkripsi mentah sesuai audio",
-  "normalized_text": "transkripsi yang sudah dirapikan ejaan dan tanda bacanya",
-  "segments": [
-    {"start": 0.0, "end": 5.2, "text": "cuplikan kalimat"}
-  ],
-  "summary_html": "<p>Ringkasan pembukaan...</p><p><strong>Pembahasan Utama</strong></p><ul><li>Poin 1...</li></ul><p><strong>Kesimpulan & Tindak Lanjut</strong></p><ul><li>Keputusan...</li></ul>"
-}
-
-Aturan untuk summary_html: hanya gunakan tag <p>, <strong>, <em>, <ul>, <ol>, <li>, <br>. Jangan gunakan tag lain atau atribut class/id/style.
-PROMPT;
     }
 
     private function buildOpenAiSummaryPrompt(Meeting $meeting, string $rawText): string
