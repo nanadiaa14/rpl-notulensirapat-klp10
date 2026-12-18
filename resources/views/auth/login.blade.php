@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - SIGAP BRIDA</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
-<body class="bg-[#F8F9FA] text-gray-800 font-sans min-h-screen flex flex-col justify-between antialiased">
+<body class="bg-[#F8F9FA] text-gray-800 font-sans min-h-screen flex flex-col justify-between antialiased" x-data="{ showPassword: false, showForgotModal: false }">
 
     <!-- HEADER BRANDING (TOP BAR) -->
     <header class="app-topbar w-full flex items-center">
@@ -71,7 +74,7 @@
             </div>
 
             <!-- CARD KANAN: FORM LOGIN -->
-            <div class="app-panel lg:col-span-7 p-8 lg:p-10 rounded-3xl flex flex-col justify-between" x-data="{ showPassword: false }">
+            <div class="app-panel lg:col-span-7 p-8 lg:p-10 rounded-3xl flex flex-col justify-between">
                 <div>
                     <!-- Header Form -->
                     <div class="mb-6">
@@ -79,8 +82,14 @@
                         <p class="text-sm text-gray-500 mt-2">Gunakan email, NIP, atau username beserta kata sandi Anda.</p>
                     </div>
 
+                    @if (session('status'))
+                        <div class="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                            {{ session('status') }}
+                        </div>
+                    @endif
+
                     <!-- FORM DISESUAIKAN UNTUK MENGARAHKAN KE ROUTE BUAT-NOTULEN -->
-                    <form action="/login" method="POST" class="space-y-4">
+                    <form action="{{ url('/login') }}" method="POST" class="space-y-4">
                         @csrf
                         
                         <!-- Input Email/NIP -->
@@ -91,7 +100,7 @@
                                 name="login" 
                                 placeholder="Masukkan email, NIP, atau username" 
                                 value="{{ old('login') }}"
-                                class="w-full px-3.5 py-2.5 text-xs lg:text-sm rounded-lg border border-gray-900 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
+                                class="w-full px-3.5 py-2.5 text-xs lg:text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#6B1D1D]/20 focus:border-[#6B1D1D] transition-all placeholder:text-gray-400"
                                 required
                             >
                             @error('login')
@@ -133,9 +142,9 @@
                                 <input type="checkbox" name="remember" class="w-3.5 h-3.5 rounded border-gray-300 text-[#6B1D1D] focus:ring-[#6B1D1D]">
                                 <span>Ingat saya</span>
                             </label>
-                            <a href="#" class="text-[#6B1D1D] font-semibold hover:underline">
+                            <button type="button" @click="showForgotModal = true" class="text-[#6B1D1D] font-semibold hover:underline cursor-pointer">
                                 Lupa sandi?
-                            </a>
+                            </button>
                         </div>
 
                         <!-- Tombol Submit Masuk -->
@@ -145,16 +154,12 @@
                         >
                             Masuk
                         </button>
-
-                        @if (session('status'))
-                            <p class="mb-4 text-xs text-emerald-700">{{ session('status') }}</p>
-                        @endif
                         
                     </form>
 
                     <!-- Link Daftar -->
                     <p class="text-xs text-gray-600 mt-4 text-left">
-                        Belum punya akun? <a href="/register" class="text-[#6B1D1D] font-bold hover:underline">Daftar</a>
+                        Belum punya akun? <a href="{{ route('register') }}" class="text-[#6B1D1D] font-bold hover:underline">Daftar</a>
                     </p>
                 </div>
 
@@ -169,6 +174,24 @@
 
         </div>
     </main>
+
+    <!-- MODAL INFORMASI LUPA SANDI -->
+    <div x-show="showForgotModal"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div @click.away="showForgotModal = false" class="bg-white rounded-3xl p-7 w-full max-w-md shadow-2xl space-y-4">
+            <h3 class="text-lg font-extrabold text-[#6B1D1D]">Bantuan Reset Kata Sandi</h3>
+            <p class="text-sm text-gray-600 leading-relaxed">
+                Untuk alasan keamanan internal, pengaturan ulang kata sandi dikelola langsung oleh Administrator SIGAP BRIDA Kota Makassar.
+                Silakan hubungi bagian Sekretariat / Tim TI BRIDA dengan menyertakan NIP dan username Anda.
+            </p>
+            <div class="flex justify-end pt-2">
+                <button type="button" @click="showForgotModal = false" class="px-6 py-2.5 bg-[#6B1D1D] hover:bg-[#541616] text-white text-xs font-bold rounded-xl transition cursor-pointer">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
 
 </body>
 </html>

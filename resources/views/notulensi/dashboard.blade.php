@@ -12,65 +12,7 @@
 </head>
 <body class="bg-[#F8F9FA] text-gray-800 font-sans antialiased min-h-screen flex">
 
-    <!-- SIDEBAR KIRI -->
-    <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 min-h-screen">
-        <div>
-            <!-- LOGO BRIDA KOTA MAKASSAR -->
-            <div class="p-6 border-b border-gray-200 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-[#E52329] flex items-center justify-center text-white font-bold text-xs shadow-sm shrink-0">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/>
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="font-extrabold text-base text-gray-900 tracking-tight leading-tight">BRIDA</h1>
-                    <p class="text-[9px] font-bold text-gray-700 uppercase tracking-wider">KOTA MAKASSAR</p>
-                </div>
-            </div>
-
-            <!-- NAVIGASI MENU -->
-            <nav class="p-4 space-y-3">
-                <!-- HEADER SIGAP NOTULENSI -->
-                <div class="flex items-center gap-2.5 px-2 text-xs font-bold text-gray-900">
-                    <svg class="w-4 h-4 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
-                    <span>SIGAP Notulensi</span>
-                </div>
-
-                <!-- SUBMENU -->
-                <div class="pl-4 space-y-2">
-                    <!-- BUAT NOTULEN (AKTIF DI BAGIAN BAWAH) -->
-                    <a href="/buat-notulen" 
-                       class="{{ request()->is('buat-notulen*') || request()->is('/') ? 'flex items-center gap-2.5 px-4 py-2 bg-[#6B1D1D] text-white text-xs font-bold rounded-2xl shadow-sm transition' : 'flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-800 hover:text-[#6B1D1D] transition' }}">
-                        <svg class="w-4 h-4 {{ request()->is('buat-notulen*') || request()->is('/') ? 'text-white' : 'text-gray-700' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
-                        <span>Buat Notulen</span>
-                    </a>
-
-                    <!-- RIWAYAT -->
-                    <a href="/riwayat-notulensi" 
-                       class="{{ request()->is('riwayat*') ? 'flex items-center gap-2.5 px-4 py-2 bg-[#6B1D1D] text-white text-xs font-bold rounded-2xl shadow-sm transition' : 'flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-800 hover:text-[#6B1D1D] transition' }}">
-                        <svg class="w-4 h-4 {{ request()->is('riwayat*') ? 'text-white' : 'text-gray-700' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        <span>Riwayat</span>
-                    </a>
-                </div>
-            </nav>
-        </div>
-
-        <!-- TOMBOL KELUAR -->
-        <div class="p-4 border-t border-gray-200">
-            <a href="/" class="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-gray-800 hover:text-red-700 transition">
-                <svg class="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-                </svg>
-                <span>Keluar</span>
-            </a>
-        </div>
-    </aside>
+    @include('partials.sidebar')
 
     <!-- AREA KONTEN UTAMA -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
@@ -99,50 +41,63 @@
                 <p class="mt-2 text-sm text-gray-500">Catat agenda rapat dan siapkan audio untuk dibuat menjadi notulensi.</p>
             </div>
 
-            <!-- STATISTIK NOTULENSI -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="app-panel p-6 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Total Notulensi</p>
-                        <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['total'] }}</h3>
+            <div x-data="agendaForm()"
+                 @audio-saved="hasSavedAudio = true; audioFallbackUrl = $event.detail?.url || ('/transkrip-notulensi/' + meetingId)"
+                 class="space-y-6">
+                @include('partials.progress-stepper', [
+                    'reactive' => true,
+                    'initialStates' => [
+                        1 => 'current',
+                        2 => 'upcoming',
+                        3 => 'upcoming',
+                        4 => 'upcoming',
+                    ],
+                ])
+
+                <!-- STATISTIK NOTULENSI -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="app-panel p-6 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Total Notulensi</p>
+                            <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['total'] }}</h3>
+                        </div>
+                        <div class="w-10 h-10 bg-red-50 text-[#6B1D1D] rounded-xl flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                        </div>
                     </div>
-                    <div class="w-10 h-10 bg-red-50 text-[#6B1D1D] rounded-xl flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                        </svg>
-                    </div>
+
+                    <a href="{{ route('notulensi.riwayat', ['status' => 'draft']) }}" class="app-panel p-6 flex items-center justify-between hover:border-amber-200 transition">
+                        <div>
+                            <p class="text-xs font-bold text-amber-600 uppercase tracking-wider">Draft</p>
+                            <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['draft'] }}</h3>
+                        </div>
+                        <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('notulensi.riwayat') }}" class="app-panel p-6 flex items-center justify-between hover:border-emerald-200 transition">
+                        <div>
+                            <p class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Selesai</p>
+                            <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['selesai'] }}</h3>
+                        </div>
+                        <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                    </a>
                 </div>
 
-                <div class="app-panel p-6 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold text-amber-600 uppercase tracking-wider">Draft</p>
-                        <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['draft'] }}</h3>
-                    </div>
-                    <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
-                    </div>
-                </div>
-
-                <div class="app-panel p-6 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Selesai</p>
-                        <h3 class="text-2xl font-black text-gray-900 mt-1">{{ $stats['selesai'] }}</h3>
-                    </div>
-                    <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <!-- GRID DUA KOLOM: FORM SPESIFIKASI & REKAM AUDIO -->
-            <div x-data="agendaForm()" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start relative">
-                
-                <!-- KOLOM KIRI: SPESIFIKASI & AGENDA RAPAT -->
-                <div class="app-panel p-6 sm:p-8 space-y-6">
+                <!-- GRID DUA KOLOM: FORM SPESIFIKASI & REKAM AUDIO -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start relative">
+                    
+                    <!-- KOLOM KIRI: SPESIFIKASI & AGENDA RAPAT -->
+                    <div id="tahap-agenda" class="app-panel p-6 sm:p-8 space-y-6 scroll-mt-24">
                     <div>
                         <h3 class="text-lg font-extrabold text-[#6B1D1D]">Spesifikasi & Agenda Rapat</h3>
                         <p class="mt-1 text-sm text-gray-500">Lengkapi informasi rapat sebelum merekam atau mengunggah audio.</p>
@@ -180,17 +135,17 @@
                 </div>
 
                 <!-- KOLOM KANAN: REKAM / UPLOAD AUDIO INTERAKTIF -->
-                <div x-data="audioRecorder()" class="app-panel p-6 sm:p-8 space-y-6">
+                <div id="tahap-audio" x-data="audioRecorder()" class="app-panel p-6 sm:p-8 space-y-6 scroll-mt-24">
                     <!-- TAB SWITCHER -->
                     <div class="bg-slate-100 p-1 rounded-2xl flex">
                         <button type="button" 
-                                @click="tab = 'rekam'" 
+                                @click="tab = 'rekam'; audioError = ''" 
                                 :class="tab === 'rekam' ? 'bg-white font-extrabold text-[#6B1D1D] shadow-sm' : 'text-gray-500 font-semibold hover:text-[#6B1D1D]'" 
                                 class="flex-1 py-2.5 rounded-xl text-xs tracking-wide uppercase transition">
                             REKAM AUDIO
                         </button>
                         <button type="button" 
-                                @click="tab = 'upload'" 
+                                @click="tab = 'upload'; audioError = ''" 
                                 :class="tab === 'upload' ? 'bg-white font-extrabold text-[#6B1D1D] shadow-sm' : 'text-gray-500 font-semibold hover:text-[#6B1D1D]'" 
                                 class="flex-1 py-2.5 rounded-xl text-xs tracking-wide uppercase transition">
                             UPLOAD AUDIO
@@ -245,9 +200,19 @@
                                 <audio :src="audioUrl" controls class="w-full rounded-lg h-9"></audio>
                             </div>
 
-                            <div class="pt-2 flex flex-col items-center gap-2">
+                            <div class="pt-2 flex flex-col items-center gap-2 w-full">
+                                <div x-show="uploading && processingStage" x-cloak class="w-full p-3.5 rounded-2xl bg-[#F8EDEE] border border-[#701A1E]/20 flex items-center gap-3 text-xs font-semibold text-[#701A1E]">
+                                    <svg class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                    </svg>
+                                    <span x-text="processingStage"></span>
+                                </div>
                                 <p x-show="audioError" x-cloak class="text-sm text-red-600 font-semibold text-center whitespace-pre-line" x-text="audioError"></p>
-                                <button type="button" @click="submitAudio(meetingId)" :disabled="uploading || !meetingId" class="inline-block px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold uppercase tracking-wide rounded-xl shadow-sm transition text-center disabled:opacity-50 disabled:cursor-not-allowed">
+                                <a x-show="aiFallbackUrl" x-cloak :href="aiFallbackUrl" class="inline-flex items-center px-5 py-2.5 bg-white border-2 border-[#701A1E] text-[#701A1E] hover:bg-[#F8EDEE] text-xs font-bold rounded-xl transition">
+                                    Buka Halaman Notulensi (Audio Sudah Tersimpan)
+                                </a>
+                                <button type="button" @click="submitAudio(meetingId)" :disabled="uploading || !meetingId" class="inline-block px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold uppercase tracking-wide rounded-xl shadow-sm transition text-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                                     <span x-text="uploading ? 'MEMPROSES...' : 'PROSES AUDIO'"></span>
                                 </button>
                                 <p x-show="!meetingId" class="text-sm text-gray-500">Simpan agenda rapat terlebih dahulu untuk melanjutkan.</p>
@@ -293,9 +258,19 @@
                                 </div>
                             </div>
 
-                            <div class="pt-2 flex flex-col items-center gap-2">
+                            <div class="pt-2 flex flex-col items-center gap-2 w-full">
+                                <div x-show="uploading && processingStage" x-cloak class="w-full p-3.5 rounded-2xl bg-[#F8EDEE] border border-[#701A1E]/20 flex items-center gap-3 text-xs font-semibold text-[#701A1E]">
+                                    <svg class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                    </svg>
+                                    <span x-text="processingStage"></span>
+                                </div>
                                 <p x-show="audioError" x-cloak class="text-sm text-red-600 font-semibold text-center whitespace-pre-line" x-text="audioError"></p>
-                                <button type="button" @click="submitAudio(meetingId)" :disabled="uploading || !meetingId" class="inline-block px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold uppercase tracking-wide rounded-xl shadow-sm transition text-center disabled:opacity-50 disabled:cursor-not-allowed">
+                                <a x-show="aiFallbackUrl" x-cloak :href="aiFallbackUrl" class="inline-flex items-center px-5 py-2.5 bg-white border-2 border-[#701A1E] text-[#701A1E] hover:bg-[#F8EDEE] text-xs font-bold rounded-xl transition">
+                                    Buka Halaman Notulensi (Audio Sudah Tersimpan)
+                                </a>
+                                <button type="button" @click="submitAudio(meetingId)" :disabled="uploading || !meetingId" class="inline-block px-8 py-3 bg-[#6B1D1D] hover:bg-[#541616] text-white text-sm font-bold uppercase tracking-wide rounded-xl shadow-sm transition text-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                                     <span x-text="uploading ? 'MEMPROSES...' : 'PROSES AUDIO'"></span>
                                 </button>
                                 <p x-show="!meetingId" class="text-sm text-gray-500">Simpan agenda rapat terlebih dahulu untuk melanjutkan.</p>
@@ -351,13 +326,106 @@
                     </div>
                 </div>
 
+                </div>
             </div>
+
+            @if ($drafts->isNotEmpty())
+                @php
+                    $draftItems = $drafts->map(function ($draft) {
+                        $dateSource = $draft->meeting_date ?? $draft->created_at;
+                        return [
+                            'id' => $draft->id,
+                            'title' => $draft->title,
+                            'date' => $dateSource ? $dateSource->copy()->locale('id')->translatedFormat('d M Y, H:i') : '-',
+                            'hasAudio' => (bool) $draft->audio_path,
+                            'hasNote' => (bool) $draft->meetingNote,
+                            'url' => route('notulensi.transkrip', $draft),
+                        ];
+                    })->values();
+                @endphp
+                <div x-data="draftList()" x-show="items.length > 0" class="app-panel p-6 sm:p-8 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-[#6B1D1D]">Draft Notulensi Terbaru</h3>
+                            <p class="text-sm text-gray-500">Lanjutkan rapat yang belum selesai difinalisasi.</p>
+                        </div>
+                        <a href="{{ route('notulensi.riwayat', ['status' => 'draft']) }}" class="text-xs font-bold text-[#6B1D1D] hover:underline">
+                            Lihat semua draft &rarr;
+                        </a>
+                    </div>
+
+                    <p x-show="deleteError" x-cloak class="text-sm text-red-600 font-semibold" x-text="deleteError"></p>
+
+                    <div class="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-slate-50">
+                        <template x-for="item in items" :key="item.id">
+                            <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="space-y-1 min-w-0">
+                                    <p class="text-sm font-bold text-gray-900 truncate" x-text="item.title"></p>
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                                        <span x-text="item.date"></span>
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                                              :class="item.hasAudio ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-200/70 text-gray-600'"
+                                              x-text="item.hasAudio ? 'Audio tersedia' : 'Belum ada audio'"></span>
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700"
+                                              x-text="item.hasNote ? 'Draft notulen' : 'Belum ada catatan'"></span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <a :href="item.url" class="px-4 py-2 bg-[#6B1D1D] hover:bg-[#541616] text-white text-xs font-bold rounded-xl transition">
+                                        Lanjutkan
+                                    </a>
+                                    <button type="button"
+                                            @click="hapusDraft(item.id)"
+                                            :disabled="deletingId === item.id"
+                                            class="px-4 py-2 bg-white border border-red-200 hover:bg-red-50 text-red-700 text-xs font-bold rounded-xl transition disabled:opacity-50 cursor-pointer">
+                                        Hapus
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            @endif
         </main>
     </div>
 
     <!-- SCRIPT LOGIKA REKAM AUDIO ALPINE.JS -->
     <script>
         const csrfToken = () => document.querySelector('meta[name="csrf-token"]').content;
+
+        function draftList() {
+            return {
+                items: @json($draftItems ?? []),
+                deletingId: null,
+                deleteError: '',
+
+                async hapusDraft(id) {
+                    if (!confirm('Hapus draft rapat ini?')) return;
+                    this.deletingId = id;
+                    this.deleteError = '';
+                    try {
+                        const res = await fetch('/meetings/' + id, {
+                            method: 'DELETE',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken(),
+                            },
+                        });
+                        const data = await res.json().catch(() => null);
+                        if (!res.ok) {
+                            this.deleteError = errorText(res, data);
+                            return;
+                        }
+                        this.items = this.items.filter(item => item.id !== id);
+                    } catch (e) {
+                        this.deleteError = 'Tidak dapat terhubung ke server.';
+                    } finally {
+                        this.deletingId = null;
+                    }
+                }
+            };
+        }
     
         function errorText(res, data) {
             if (data && data.errors) {
@@ -373,9 +441,34 @@
                 meetingId: null,
                 savedAgenda: { title: '', topics: [] },
                 hasSavedAgenda: false,
+                hasSavedAudio: false,
+                audioFallbackUrl: '',
                 saving: false,
                 formError: '',
                 showSuccessModal: false,
+
+                stepState(step) {
+                    if (step === 1) return this.hasSavedAgenda ? 'completed' : 'current';
+                    if (step === 2) return this.hasSavedAudio ? 'completed' : (this.hasSavedAgenda ? 'current' : 'upcoming');
+                    if (step === 3) return this.hasSavedAudio ? 'current' : 'upcoming';
+                    return 'upcoming';
+                },
+
+                isStepClickable(step) {
+                    const state = this.stepState(step);
+                    return state === 'completed' || state === 'current';
+                },
+
+                goToStep(step) {
+                    if (!this.isStepClickable(step)) return;
+                    if (step === 1) {
+                        document.getElementById('tahap-agenda')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    } else if (step === 2) {
+                        document.getElementById('tahap-audio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    } else if (step === 3 && this.meetingId) {
+                        window.location.href = this.audioFallbackUrl || ('/transkrip-notulensi/' + this.meetingId);
+                    }
+                },
     
                 async simpanAgenda() {
                     this.formError = '';
@@ -466,16 +559,23 @@
                 timeEnd: '',
     
                 uploading: false,
+                processingStage: '',
+                aiFallbackUrl: '',
+                aiConfigured: @json($aiConfigured ?? false),
                 audioError: '',
     
                 async toggleRecording() {
+                    this.audioError = '';
                     if (!this.isRecording) {
                         try {
                             this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                             this.mediaRecorder = new MediaRecorder(this.stream);
                             this.audioChunks = [];
                             this.audioBlob = null;
-                            this.audioUrl = null;
+                            if (this.audioUrl) {
+                                URL.revokeObjectURL(this.audioUrl);
+                                this.audioUrl = null;
+                            }
     
                             this.mediaRecorder.ondataavailable = (event) => {
                                 if (event.data.size > 0) this.audioChunks.push(event.data);
@@ -484,6 +584,7 @@
                             this.mediaRecorder.onstop = () => {
                                 const mime = this.mediaRecorder.mimeType || 'audio/webm';
                                 this.audioBlob = new Blob(this.audioChunks, { type: mime });
+                                if (this.audioUrl) URL.revokeObjectURL(this.audioUrl);
                                 this.audioUrl = URL.createObjectURL(this.audioBlob);
                                 this.stream.getTracks().forEach(t => t.stop());
                             };
@@ -513,6 +614,7 @@
                 },
     
                 onFile(event) {
+                    this.audioError = '';
                     const file = event.target.files[0] || null;
                     this.uploadFile = file;
                     this.uploadDuration = null;
@@ -539,6 +641,8 @@
     
                 async submitAudio(meetingId) {
                     this.audioError = '';
+                    this.aiFallbackUrl = '';
+                    this.processingStage = '';
     
                     if (!meetingId) {
                         this.audioError = 'Simpan agenda rapat dulu.';
@@ -583,6 +687,7 @@
                     }
     
                     this.uploading = true;
+                    this.processingStage = '1/2 Mengunggah rekaman audio...';
                     try {
                         const res = await fetch('/meetings/' + meetingId + '/audio', {
                             method: 'POST',
@@ -599,12 +704,36 @@
                             this.audioError = errorText(res, data);
                             return;
                         }
+
+                        this.$dispatch('audio-saved', { url: '/transkrip-notulensi/' + meetingId });
+
+                        if (this.aiConfigured) {
+                            this.processingStage = '2/2 Gemini AI sedang mentranskrip (dialek Makassar → Bahasa Indonesia formal) & menyusun notulensi...';
+                            const genRes = await fetch('/meetings/' + meetingId + '/transcript/generate', {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': csrfToken(),
+                                },
+                                body: JSON.stringify({ overwrite_summary: true }),
+                            });
+                            const genData = await genRes.json().catch(() => null);
+
+                            if (!genRes.ok) {
+                                this.audioError = 'Audio berhasil disimpan, namun pemrosesan Gemini AI gagal: ' + errorText(genRes, genData);
+                                this.aiFallbackUrl = '/transkrip-notulensi/' + meetingId;
+                                return;
+                            }
+                        }
     
                         window.location.href = '/transkrip-notulensi/' + meetingId;
                     } catch (e) {
                         this.audioError = 'Tidak dapat terhubung ke server.';
                     } finally {
                         this.uploading = false;
+                        this.processingStage = '';
                     }
                 }
             };

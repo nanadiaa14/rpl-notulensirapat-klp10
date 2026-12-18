@@ -1,8 +1,8 @@
 @php
     $buatAktif = request()->routeIs('notulensi.create', 'notulensi.transkrip');
     $riwayatAktif = request()->routeIs('notulensi.riwayat', 'notulensi.detail');
-    $pill = 'inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#701A1E] text-white text-xs font-bold rounded-xl shadow-sm transition';
-    $plain = 'flex items-center gap-2 px-2 py-1.5 text-xs font-medium text-gray-800 hover:text-[#701A1E] transition';
+    $pill = 'inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#6B1D1D] text-white text-xs font-bold rounded-xl shadow-sm transition';
+    $plain = 'flex items-center gap-2 px-2 py-1.5 text-xs font-medium text-gray-800 hover:text-[#6B1D1D] transition';
 @endphp
 <aside class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between shrink-0 sticky top-0 h-screen self-start overflow-y-auto no-print">
     <div>

@@ -26,17 +26,26 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $identifier = $request->input('login');
+        $identifier = trim((string) $request->input('login'));
+        $password = (string) $request->input('password');
+        $remember = $request->boolean('remember');
 
-        // satu kolom input: bisa email, NIP (angka semua), atau username
-        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL)
-            ? 'email'
-            : (ctype_digit($identifier) ? 'nip' : 'username');
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            $attempt = Auth::attempt(
+                ['email' => $identifier, 'password' => $password, 'status' => 'active'],
+                $remember
+            );
+        } else {
+            $fields = ctype_digit($identifier) ? ['nip', 'username'] : ['username', 'nip'];
+            $attempt = false;
 
-        $attempt = Auth::attempt(
-            [$field => $identifier, 'password' => $request->input('password'), 'status' => 'active'],
-            $request->boolean('remember')
-        );
+            foreach ($fields as $field) {
+                if (Auth::attempt([$field => $identifier, 'password' => $password, 'status' => 'active'], $remember)) {
+                    $attempt = true;
+                    break;
+                }
+            }
+        }
 
         if (! $attempt) {
             return back()
@@ -51,6 +60,15 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $request->merge([
+            'name' => trim((string) $request->input('name')),
+            'username' => trim((string) $request->input('username')),
+            'nip' => trim((string) $request->input('nip')),
+            'unit' => trim((string) $request->input('unit')),
+            'email' => trim((string) $request->input('email')),
+            'nomor_hp' => trim((string) $request->input('nomor_hp')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
