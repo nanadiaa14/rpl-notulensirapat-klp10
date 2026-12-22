@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\ProcessMeetingAudio;
+use App\Models\Transcript;
+use App\Services\TranscriptionService;
+use Illuminate\Support\Facades\Queue;
 use App\Models\Meeting;
 use App\Models\MeetingNote;
 use App\Models\User;
@@ -118,7 +122,7 @@ class TranscriptAndNoteTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/meetings/'.$meeting->id.'/transcript/generate')
-            ->assertOk()
+            ->assertAccepted()
             ->assertJsonPath('data.transcript.processing_status', 'completed')
             ->assertJsonPath('data.transcript.raw_text', 'Tabe halo semua, kita mulai mi rapatnya.')
             ->assertJsonPath('data.transcript.normalized_text', 'Halo semua, rapat dimulai.');
@@ -181,9 +185,11 @@ class TranscriptAndNoteTest extends TestCase
             'time_end' => '10:00',
             'auto_transcribe' => '1',
         ])->assertOk()
-            ->assertJsonPath('ai_processed', true)
-            ->assertJsonPath('transcript.processing_status', 'completed')
-            ->assertJsonPath('transcript.raw_text', 'Bagus mi hasilnya bedeng.');
+            ->assertJsonPath('ai_queued', true);
+
+            $transcript = $meeting->transcript()->first();
+            $this->assertSame('completed', $transcript->processing_status);
+            $this->assertSame('Bagus mi hasilnya bedeng.', $transcript->raw_text);
 
         $note = $meeting->meetingNote()->first();
         $this->assertNotNull($note);
@@ -228,7 +234,7 @@ class TranscriptAndNoteTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/meetings/'.$meeting->id.'/transcript/generate', ['overwrite_summary' => true])
-            ->assertOk()
+            ->assertAccepted()
             ->assertJsonPath('data.transcript.raw_text', 'teks whisper openai')
             ->assertJsonPath('data.meeting_note.summary', '<p>Ringkasan OpenAI terbaru.</p>');
     }
@@ -248,8 +254,10 @@ class TranscriptAndNoteTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/meetings/'.$meeting->id.'/transcript/generate')
-            ->assertStatus(502)
+            ->assertAccepted()
             ->assertJsonPath('data.transcript.processing_status', 'failed');
+
+        $this->assertStringContainsString('Quota exceeded', $meeting->transcript()->first()->processing_error);
     }
 
     public function test_note_sanitization_finalize_docx_export_and_transkrip_dom_structure(): void
@@ -330,12 +338,28 @@ class TranscriptAndNoteTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 
-        $bytes = $docxRes->getContent();
+        $bytes = $docxRes->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $bytes);
 
         $note = MeetingNote::findOrFail($noteId);
         $this->assertNotNull($note->docx_path);
         Storage::disk('local')->assertExists($note->docx_path);
+
+        // Download ulang memakai file tersimpan, bukan generate ulang (SRS 3.2.10)
+        Storage::disk('local')->put($note->docx_path, 'PENANDA-FILE-LAMA');
+        $ulang = $this->actingAs($user)
+            ->get('/meetings/'.$meeting->id.'/note/'.$noteId.'/docx')
+            ->assertOk();
+        $this->assertSame('PENANDA-FILE-LAMA', $ulang->streamedContent());
+
+        if (class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            $pdfRes = $this->actingAs($user)
+                ->get('/meetings/'.$meeting->id.'/note/'.$noteId.'/pdf')
+                ->assertOk()
+                ->assertHeader('content-type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF', $pdfRes->streamedContent());
+            Storage::disk('local')->assertExists($note->fresh()->pdf_path);
+        }
 
         // Halaman detail menampilkan tautan unduh Word, format cetak resmi, dan hierarki tombol kontras
         $this->actingAs($user)
@@ -457,5 +481,142 @@ class TranscriptAndNoteTest extends TestCase
             ->assertSee('aria-current="step"', false)
             ->assertDontSee('Unduh PDF')
             ->assertDontSee('Unduh Word');
+    }
+
+    public function test_ai_generate_is_queued_and_rejects_duplicate_while_running(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $meeting = $this->createMeetingWithAudio($user);
+   
+        config()->set('services.transcription.driver', 'gemini');
+        config()->set('services.gemini.api_key', 'fake-gemini-key');
+   
+        $this->actingAs($user)
+            ->postJson('/meetings/'.$meeting->id.'/transcript/generate')
+            ->assertAccepted()
+            ->assertJsonPath('data.transcript.processing_status', 'pending');
+   
+        Queue::assertPushed(ProcessMeetingAudio::class, fn ($job) => $job->meeting->is($meeting));
+   
+        $this->actingAs($user)
+            ->postJson('/meetings/'.$meeting->id.'/transcript/generate')
+            ->assertStatus(409);
+   
+        Queue::assertPushed(ProcessMeetingAudio::class, 1);
+    }
+   
+    public function test_job_retries_before_marking_failed(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $meeting = $this->createMeetingWithAudio($user);
+        Transcript::create(['meeting_id' => $meeting->id, 'raw_text' => '', 'processing_status' => 'pending']);
+   
+        config()->set('services.transcription.driver', 'openai');
+        config()->set('services.openai.api_key', 'fake-openai-key');
+        Http::fake(['https://api.openai.com/*' => Http::response(['error' => ['message' => 'Timeout']], 500)]);
+   
+        $job = (new ProcessMeetingAudio($meeting))->withFakeQueueInteractions();
+        $job->handle(app(TranscriptionService::class));
+   
+        $job->assertReleased(60);
+        $transcript = $meeting->transcript()->first();
+        $this->assertSame('pending', $transcript->processing_status);
+        $this->assertStringContainsString('mencoba ulang', $transcript->processing_error);
+    }
+
+    public function test_job_switches_to_fallback_model_when_primary_is_busy(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $meeting = $this->createMeetingWithAudio($user);
+        Transcript::create(['meeting_id' => $meeting->id, 'raw_text' => '', 'processing_status' => 'pending']);
+
+        config()->set('services.transcription.driver', 'gemini');
+        config()->set('services.gemini.api_key', 'fake-gemini-key');
+        config()->set('services.gemini.model', 'model-utama');
+        config()->set('services.gemini.fallback_models', ['model-cadangan']);
+
+        Http::fake([
+            '*/models/model-utama:*' => Http::response(['error' => ['message' => 'This model is currently experiencing high demand.']], 503),
+            '*/models/model-cadangan:*' => Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [[
+                        'text' => json_encode([
+                            'transkrip_mentah' => 'teks dari model cadangan',
+                            'transkrip_rapi' => 'Teks dari model cadangan.',
+                            'poin_pembahasan' => ['Agenda'],
+                            'isi_notulensi' => 'Isi dari model cadangan.',
+                            'kesimpulan' => ['Selesai.'],
+                            'tindak_lanjut' => ['Tidak ada.'],
+                        ]),
+                    ]]],
+                ]],
+            ], 200),
+        ]);
+
+        $job = (new ProcessMeetingAudio($meeting))->withFakeQueueInteractions();
+        $job->handle(app(TranscriptionService::class));
+
+        $job->assertNotReleased();
+        $transcript = $meeting->transcript()->first();
+        $this->assertSame('completed', $transcript->processing_status);
+        $this->assertSame('teks dari model cadangan', $transcript->raw_text);
+        $this->assertNull($transcript->processing_error);
+        $this->assertSame('model-utama', config('services.gemini.model'));
+    }
+
+    public function test_job_fails_immediately_on_permanent_error(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $meeting = $this->createMeetingWithAudio($user);
+        Transcript::create(['meeting_id' => $meeting->id, 'raw_text' => '', 'processing_status' => 'pending']);
+
+        config()->set('services.transcription.driver', 'gemini');
+        config()->set('services.gemini.api_key', 'kunci-salah');
+        config()->set('services.gemini.model', 'model-utama');
+        config()->set('services.gemini.fallback_models', ['model-cadangan']);
+
+        Http::fake([
+            '*' => Http::response(['error' => ['message' => 'API key not valid. Please pass a valid API key.']], 400),
+        ]);
+
+        $job = (new ProcessMeetingAudio($meeting))->withFakeQueueInteractions();
+        $job->handle(app(TranscriptionService::class));
+
+        $job->assertNotReleased();
+        $this->assertSame('failed', $meeting->transcript()->first()->processing_status);
+        Http::assertSentCount(1);
+    }
+
+    public function test_scheduled_command_requeues_only_transient_failures(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+        $user = User::factory()->create();
+
+        $sementara = $this->createMeetingWithAudio($user);
+        $permanen = $this->createMeetingWithAudio($user);
+
+        $t1 = Transcript::create(['meeting_id' => $sementara->id, 'raw_text' => '', 'processing_status' => 'failed', 'processing_error' => 'Gemini API mengembalikan error: high demand']);
+        $t2 = Transcript::create(['meeting_id' => $permanen->id, 'raw_text' => '', 'processing_status' => 'failed', 'processing_error' => 'GEMINI_API_KEY belum dikonfigurasi pada berkas .env.']);
+        Transcript::whereIn('id', [$t1->id, $t2->id])->update(['updated_at' => now()->subHour()]);
+
+        $this->artisan('notulensi:retry-failed')->assertSuccessful();
+
+        Queue::assertPushed(ProcessMeetingAudio::class, 1);
+        Queue::assertPushed(ProcessMeetingAudio::class, fn ($job) => $job->meeting->is($sementara));
+        $this->assertSame('pending', $t1->fresh()->processing_status);
+        $this->assertSame('failed', $t2->fresh()->processing_status);
+
+        // batas harian: setelah 3 kali tidak diantrekan lagi
+        foreach (range(1, 3) as $_) {
+            Transcript::whereKey($t1->id)->update(['processing_status' => 'failed', 'updated_at' => now()->subHour()]);
+            $this->artisan('notulensi:retry-failed')->run();
+        }
+        Queue::assertPushed(ProcessMeetingAudio::class, 3);
     }
 }

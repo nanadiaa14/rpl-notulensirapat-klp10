@@ -234,11 +234,11 @@
             <!-- HIERARKI TOMBOL AKSI EKSPOR -->
             @if ($note && $note->status === 'finalized' && $note->signature_path)
                 <div class="flex flex-wrap items-center justify-end gap-3 pt-2 no-print">
-                    <button type="button" onclick="window.print()"
-                            class="bg-rose-700 hover:bg-rose-800 text-white rounded-2xl w-[155px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center cursor-pointer">
+                    <a href="{{ route('notulensi.pdf', [$meeting, $note]) }}"
+                       class="bg-rose-700 hover:bg-rose-800 text-white rounded-2xl w-[155px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
                         <span class="text-xs font-bold leading-tight">Unduh PDF</span>
                         <span class="text-[11px] font-medium opacity-90 leading-tight mt-0.5">(.pdf)</span>
-                    </button>
+                    </a>
                     <a href="{{ route('notulensi.docx', [$meeting, $note]) }}"
                        class="bg-[#1E40AF] hover:bg-[#1E3A8A] text-white rounded-2xl w-[155px] h-[52px] shadow-md hover:shadow-lg transition-all active:scale-95 text-center flex flex-col items-center justify-center">
                         <span class="text-xs font-bold leading-tight">Unduh Word</span>

@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/meetings/{meeting}/note/{meetingNote}/signature', [MeetingNoteController::class, 'uploadSignature']);
         Route::post('/meetings/{meeting}/note/{meetingNote}/finalize', [MeetingNoteController::class, 'finalize']);
         Route::get('/meetings/{meeting}/note/{meetingNote}/docx', [MeetingNoteController::class, 'downloadDocx'])->name('notulensi.docx');
+        Route::get('/meetings/{meeting}/note/{meetingNote}/pdf', [MeetingNoteController::class, 'downloadPdf'])->name('notulensi.pdf');
         Route::delete('/meetings/{meeting}/note/{meetingNote}', [MeetingNoteController::class, 'destroy']);
     });
 });

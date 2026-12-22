@@ -7,7 +7,6 @@ use App\Models\MeetingNote;
 use App\Support\DocxExporter;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -154,27 +153,82 @@ class MeetingNoteController extends Controller
         ]);
     }
 
-    public function downloadDocx(Meeting $meeting, MeetingNote $meetingNote, DocxExporter $exporter): Response
+    public function downloadDocx(Meeting $meeting, MeetingNote $meetingNote, DocxExporter $exporter)
+    {
+        $this->ensureExportable($meeting, $meetingNote);
+
+        $path = $this->storedExport($meetingNote, 'docx_path', 'docx', function () use ($meeting, $meetingNote, $exporter) {
+            return $exporter->generate($meeting->loadMissing('notulis'), $meetingNote);
+        });
+
+        return Storage::disk('local')->download($path, $this->exportFilename($meeting, 'docx'), [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ]);
+    }
+
+    public function downloadPdf(Meeting $meeting, MeetingNote $meetingNote)
+    {
+        $this->ensureExportable($meeting, $meetingNote);
+
+        if (! class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            abort(500, 'Paket barryvdh/laravel-dompdf belum terpasang. Jalankan: composer require barryvdh/laravel-dompdf');
+        }
+
+        $path = $this->storedExport($meetingNote, 'pdf_path', 'pdf', function () use ($meeting, $meetingNote) {
+            return \Barryvdh\DomPDF\Facade\Pdf::loadView('notulensi.pdf', [
+                'meeting' => $meeting->loadMissing('notulis'),
+                'note' => $meetingNote,
+                'signatureDataUri' => $this->signatureDataUri($meetingNote),
+            ])->setPaper('a4')->output();
+        });
+
+        return Storage::disk('local')->download($path, $this->exportFilename($meeting, 'pdf'), [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    private function ensureExportable(Meeting $meeting, MeetingNote $meetingNote): void
     {
         abort_unless((int) $meetingNote->meeting_id === (int) $meeting->id, 404);
 
         if ($meetingNote->status !== 'finalized' || ! $meetingNote->signature_path) {
             abort(422, 'Notulensi harus difinalisasi dan ditandatangani terlebih dahulu sebelum mengunduh dokumen.');
         }
+    }
 
-        $bytes = $exporter->generate($meeting->loadMissing('notulis'), $meetingNote);
+    private function storedExport(MeetingNote $meetingNote, string $column, string $ext, callable $generate): string
+    {
+        $disk = Storage::disk('local');
+        $path = $meetingNote->{$column};
 
-        $exportPath = 'meetings/'.$meeting->id.'/exports/notulensi-'.$meeting->id.'.docx';
-        Storage::disk('local')->put($exportPath, $bytes);
-        $meetingNote->update(['docx_path' => $exportPath]);
+        if ($path && $disk->exists($path)) {
+            return $path;
+        }
 
+        $path = 'meetings/'.$meetingNote->meeting_id.'/exports/notulensi-'.$meetingNote->meeting_id.'.'.$ext;
+        $disk->put($path, $generate());
+        $meetingNote->update([$column => $path]);
+
+        return $path;
+    }
+
+    private function exportFilename(Meeting $meeting, string $ext): string
+    {
         $slug = Str::slug((string) $meeting->title);
-        $filename = ($slug !== '' ? $slug : 'notulensi-'.$meeting->id).'.docx';
 
-        return response($bytes, 200, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-        ]);
+        return ($slug !== '' ? $slug : 'notulensi-'.$meeting->id).'.'.$ext;
+    }
+
+    private function signatureDataUri(MeetingNote $meetingNote): ?string
+    {
+        $disk = Storage::disk('local');
+        if (! $meetingNote->signature_path || ! $disk->exists($meetingNote->signature_path)) {
+            return null;
+        }
+
+        $mime = $disk->mimeType($meetingNote->signature_path) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode($disk->get($meetingNote->signature_path));
     }
 
     // Menghapus draft notulen

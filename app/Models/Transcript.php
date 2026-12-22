@@ -15,6 +15,7 @@ class Transcript extends Model
         'normalized_text',
         'segments',
         'processing_status',
+        'processing_error'
     ];
 
     protected $casts = [

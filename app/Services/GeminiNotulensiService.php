@@ -16,7 +16,7 @@ class GeminiNotulensiService
 {
     private const INLINE_MAX_BYTES = 15 * 1024 * 1024;
 
-    private const HTTP_TIMEOUT_SECONDS = 120;
+    private const HTTP_TIMEOUT_SECONDS = 600;
 
     private const MAKASSAR_SYSTEM_INSTRUCTION = 'Audio ini adalah rekaman rapat di Makassar, Sulawesi Selatan, yang menggunakan Bahasa Indonesia sehari-hari dengan dialek dan partikel khas Makassar (seperti: ji, mi, ki, pi, mo, bedeng, tabe, dll.). Pahami konteks pembicaraan dan istilah lokal secara akurat. Tulis hasil transkrip ucapan asli pada field `transkrip_mentah`, namun pada seluruh field ringkasan notulensi (`poin_pembahasan`, `isi_notulensi`, `kesimpulan`, `tindak_lanjut`), ubah kalimat percakapan tersebut menjadi Bahasa Indonesia formal dan baku (EYD) yang layak untuk dokumen resmi instansi tanpa menghilangkan inti keputusan.';
 
@@ -141,7 +141,7 @@ class GeminiNotulensiService
     public function processAudioBytes(Meeting $meeting, string $bytes, string $mimeType): array
     {
         $apiKey = (string) config('services.gemini.api_key');
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $model = (string) config('services.gemini.model');
         $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
 
         if ($apiKey === '') {
@@ -199,6 +199,25 @@ class GeminiNotulensiService
             }
 
             $text = (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');
+            $finishReason = (string) data_get($response->json(), 'candidates.0.finishReason', '');
+
+            // tanpa isi teks: log hanya untuk memantau panjang & alasan berhenti
+            Log::info('Gemini selesai', [
+                'meeting_id' => $meeting->id,
+                'model' => $model,
+                'finishReason' => $finishReason,
+                'usage' => data_get($response->json(), 'usageMetadata'),
+                'text_length' => strlen($text),
+            ]);
+
+            if ($finishReason === 'MAX_TOKENS') {
+                throw new RuntimeException('Jawaban AI terpotong karena melebihi batas panjang output. Audio terlalu panjang untuk diproses sekaligus.');
+            }
+
+            if (in_array($finishReason, ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT'], true)) {
+                throw new RuntimeException('Jawaban AI diblokir oleh Gemini (alasan: '.$finishReason.').');
+            }
+
             $decoded = $this->decodeJsonText($text);
 
             return [
@@ -315,6 +334,7 @@ Petunjuk pengisian field JSON:
 4. `isi_notulensi`: uraian pembahasan rapat secara lengkap, runtut, dan formal dalam beberapa paragraf (pisahkan antarparagraf dengan baris baru).
 5. `kesimpulan`: daftar keputusan atau kesimpulan utama rapat dalam Bahasa Indonesia baku (EYD).
 6. `tindak_lanjut`: daftar rencana aksi/tindak lanjut beserta penanggung jawab atau batas waktu bila disebutkan dalam audio.
+7. Transkripsikan SELURUH audio dari awal sampai akhir. Rapat dapat diskors atau hening beberapa saat lalu dilanjutkan kembali; jangan berhenti pada bagian tersebut. Jangan menambahkan kata penutup seperti "Selesai" yang tidak diucapkan dalam audio.
 PROMPT;
     }
 

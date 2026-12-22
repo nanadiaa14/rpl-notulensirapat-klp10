@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Meeting;
 use App\Services\GeminiNotulensiService;
 use App\Services\TranscriptionService;
+use App\Jobs\ProcessMeetingAudio;
+use App\Models\Transcript;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 class MeetingController extends Controller
 {
@@ -156,7 +157,7 @@ class MeetingController extends Controller
     }
 
     // Upload audio meeting
-    public function uploadAudio(Request $request, Meeting $meeting, GeminiNotulensiService $geminiService)
+    public function uploadAudio(Request $request, Meeting $meeting, TranscriptionService $transcriptionService)
     {
         if ($meeting->isFinalized()) {
             return response()->json(['message' => 'Meeting yang notulennya sudah difinalisasi tidak dapat diubah.'], 422);
@@ -215,18 +216,18 @@ class MeetingController extends Controller
             'data' => $meeting->fresh(),
         ];
 
-        if ($request->boolean('auto_transcribe') && $geminiService->isConfigured()) {
-            try {
-                $aiResult = $geminiService->processMeetingAudio($meeting->fresh(), true);
-                $responsePayload['message'] = 'Audio berhasil diunggah dan notulensi AI berhasil dibuat.';
-                $responsePayload['ai_processed'] = true;
-                $responsePayload['transcript'] = $aiResult['transcript'];
-                $responsePayload['meeting_note'] = $aiResult['meeting_note'];
-                $responsePayload['data'] = $meeting->fresh();
-            } catch (RuntimeException $e) {
-                $responsePayload['ai_processed'] = false;
-                $responsePayload['ai_error'] = $e->getMessage();
-            }
+        if ($request->boolean('auto_transcribe') && $transcriptionService->isConfigured()) {
+            Transcript::updateOrCreate(
+                ['meeting_id' => $meeting->id],
+                [
+                    'raw_text' => $meeting->transcript?->raw_text ?? '',
+                    'processing_status' => 'pending',
+                    'processing_error' => null,
+                ]
+            );
+            ProcessMeetingAudio::dispatch($meeting->fresh(), true);
+            $responsePayload['message'] = 'Audio berhasil diunggah dan masuk antrean pemrosesan AI.';
+            $responsePayload['ai_queued'] = true;
         }
 
         return response()->json($responsePayload);

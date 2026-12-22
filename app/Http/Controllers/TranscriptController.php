@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Meeting;
 use App\Models\Transcript;
 use App\Services\TranscriptionService;
+use App\Jobs\ProcessMeetingAudio;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 class TranscriptController extends Controller
 {
@@ -127,23 +127,35 @@ class TranscriptController extends Controller
             'overwrite_summary' => ['nullable', 'boolean'],
         ]);
 
-        try {
-            $result = $service->transcribeAndSummarize(
-                $meeting,
-                (bool) ($validated['overwrite_summary'] ?? false)
-            );
-        } catch (RuntimeException $e) {
+        $existing = $meeting->transcript;
+        $stillRunning = $existing
+            && in_array($existing->processing_status, ['pending', 'processing'], true)
+            && $existing->updated_at?->gt(now()->subMinutes(15));
+
+        if ($stillRunning) {
             return response()->json([
-                'message' => $e->getMessage(),
-                'data' => [
-                    'transcript' => $meeting->transcript()->first(),
-                ],
-            ], 502);
+                'message' => 'Audio rapat ini sedang diproses. Tunggu hingga selesai.',
+                'data' => ['transcript' => $existing],
+            ], 409);
         }
 
+        Transcript::updateOrCreate(
+            ['meeting_id' => $meeting->id],
+            [
+                'raw_text' => $existing?->raw_text ?? '',
+                'processing_status' => 'pending',
+                'processing_error' => null,
+            ]
+        );
+
+        ProcessMeetingAudio::dispatch($meeting, (bool) ($validated['overwrite_summary'] ?? false));
+
         return response()->json([
-            'message' => 'Transkripsi dan draf notulensi berhasil dibuat.',
-            'data' => $result,
-        ]);
+            'message' => 'Audio masuk antrean pemrosesan AI.',
+            'data' => [
+                'transcript' => $meeting->transcript()->first(),
+                'meeting_note' => $meeting->meetingNote()->first(),
+            ],
+        ], 202);
     }
 }

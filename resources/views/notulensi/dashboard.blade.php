@@ -184,16 +184,26 @@
                                 </div>
                             </div>
 
-                            <div x-show="isRecording" class="text-xs font-bold text-red-600 animate-pulse">
-                                Merekam: <span x-text="formatTime(timer)"></span>
+                            <div x-show="isRecording" class="text-xs font-bold"
+                                :class="isPaused ? 'text-amber-600' : 'text-red-600 animate-pulse'">
+                                <span x-text="isPaused ? 'Dijeda' : 'Merekam'"></span>: <span x-text="formatTime(timer)"></span>
                             </div>
 
-                            <button type="button" 
-                                    @click="toggleRecording()" 
-                                    :class="isRecording ? 'bg-red-700 hover:bg-red-800' : 'bg-[#6B1D1D] hover:bg-[#541616]'"
-                                    class="px-6 py-3 text-white font-bold text-sm rounded-xl shadow-sm transition uppercase tracking-wide">
-                                <span x-text="isRecording ? 'STOP REKAMAN' : 'MULAI REKAM AUDIO'"></span>
-                            </button>
+                            <div class="flex flex-wrap items-center justify-center gap-2">
+                                <button type="button"
+                                        x-show="isRecording"
+                                        @click="togglePause()"
+                                        class="px-6 py-3 bg-white border-2 border-[#6B1D1D] text-[#6B1D1D] hover:bg-[#F8EDEE] font-bold text-sm rounded-xl shadow-sm transition uppercase tracking-wide">
+                                    <span x-text="isPaused ? 'LANJUTKAN' : 'JEDA'"></span>
+                                </button>
+
+                                <button type="button" 
+                                        @click="toggleRecording()" 
+                                        :class="isRecording ? 'bg-red-700 hover:bg-red-800' : 'bg-[#6B1D1D] hover:bg-[#541616]'"
+                                        class="px-6 py-3 text-white font-bold text-sm rounded-xl shadow-sm transition uppercase tracking-wide">
+                                    <span x-text="isRecording ? 'STOP REKAMAN' : 'MULAI REKAM AUDIO'"></span>
+                                </button>
+                            </div>
 
                             <div x-show="audioUrl" class="w-full pt-2">
                                 <p class="text-[11px] font-bold text-gray-700 mb-1">Hasil Rekaman:</p>
@@ -542,6 +552,7 @@
             return {
                 tab: 'rekam',
                 isRecording: false,
+                isPaused: false,
                 mediaRecorder: null,
                 stream: null,
                 audioChunks: [],
@@ -593,6 +604,7 @@
                             this.recordedStart = new Date();
                             this.recordedEnd = null;
                             this.isRecording = true;
+                            this.isPaused = false;
     
                             this.timer = 0;
                             this.timerInterval = setInterval(() => { this.timer++; }, 1000);
@@ -603,7 +615,22 @@
                         this.recordedEnd = new Date();
                         this.mediaRecorder.stop();
                         this.isRecording = false;
+                        this.isPaused = false;
                         clearInterval(this.timerInterval);
+                    }
+                },
+
+                togglePause() {
+                    if (!this.isRecording || !this.mediaRecorder) return;
+
+                    if (this.mediaRecorder.state === 'recording') {
+                        this.mediaRecorder.pause();
+                        this.isPaused = true;
+                        clearInterval(this.timerInterval);
+                    } else if (this.mediaRecorder.state === 'paused') {
+                        this.mediaRecorder.resume();
+                        this.isPaused = false;
+                        this.timerInterval = setInterval(() => { this.timer++; }, 1000);
                     }
                 },
     

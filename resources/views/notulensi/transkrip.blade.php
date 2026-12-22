@@ -9,6 +9,9 @@
     <style>
         [x-cloak] { display: none !important; }
 
+        @keyframes ai-bar-jalan { 0% { left: -35%; } 100% { left: 100%; } }
+        .ai-bar-jalan { position: absolute; top: 0; height: 100%; width: 35%; border-radius: 9999px; background: #701A1E; animation: ai-bar-jalan 1.6s ease-in-out infinite; }
+
         #editor:empty::before {
             content: attr(data-placeholder);
             color: rgba(112, 26, 30, 0.45);
@@ -129,6 +132,9 @@
         'aiConfigured' => (bool) ($aiConfigured ?? false),
         'aiDriver' => $aiDriver ?? null,
         'transcriptStatus' => $transcript?->processing_status,
+        'transcriptError' => $transcript?->processing_error,
+        'transcriptElapsed' => $transcript?->updated_at ? (int) $transcript->updated_at->diffInSeconds(now(), true) : null,
+        'audioDuration' => $meeting->audio_duration,
         'transcriptRaw' => $transcript?->raw_text ?? '',
         'transcriptNormalized' => $transcript?->normalized_text ?? '',
         'transcriptSegments' => is_array($transcript?->segments) ? $transcript->segments : [],
@@ -202,7 +208,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        <span class="px-3 py-1 rounded-full text-xs font-bold"
+                        <span x-show="!aiPhase()" class="px-3 py-1 rounded-full text-xs font-bold"
                               :class="{
                                   'bg-emerald-50 text-emerald-700': transcriptStatus === 'completed',
                                   'bg-amber-50 text-amber-700': transcriptStatus === 'processing' || transcriptStatus === 'pending',
@@ -211,7 +217,8 @@
                               }"
                               x-text="transcriptStatusLabel()"></span>
 
-                        <button type="button"
+                            <button type="button"
+                                x-show="aiPhase() !== 'gagal'"
                                 @click="transkripsikanAi()"
                                 :disabled="transcribing || !hasAudio || !aiConfigured"
                                 class="inline-flex items-center gap-2 px-4 py-2 bg-[#701A1E] hover:bg-[#581417] text-white text-xs font-bold rounded-xl shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
@@ -219,7 +226,7 @@
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                             </svg>
-                            <span x-text="transcribing ? 'MEMPROSES AI...' : 'Transkripsikan dengan AI'"></span>
+                            <span x-text="transcribing ? 'MEMPROSES AI...' : (transcriptStatus === 'failed' ? 'Coba Lagi' : 'Transkripsikan dengan AI')"></span>
                         </button>
                     </div>
                 </div>
@@ -250,8 +257,117 @@
                     </label>
                 </div>
 
-                <p x-show="aiError" x-cloak class="text-xs text-red-600 font-semibold whitespace-pre-line" x-text="aiError"></p>
-                <p x-show="aiNotice" x-cloak class="text-xs text-emerald-700 font-semibold" x-text="aiNotice"></p>
+                <p x-show="aiError && !aiPhase()" x-cloak class="text-xs text-red-600 font-semibold whitespace-pre-line" x-text="aiError"></p>
+                <p x-show="aiNotice && !aiPhase()" x-cloak class="text-xs text-emerald-700 font-semibold" x-text="aiNotice"></p>
+                
+                <div x-show="aiPhase()" x-cloak
+                    class="rounded-2xl border bg-white p-5 shadow-sm"
+                    :class="{
+                        'border-[#701A1E]/30': aiPhase() === 'antre' || aiPhase() === 'proses',
+                        'border-amber-300': aiPhase() === 'ulang',
+                        'border-emerald-300': aiPhase() === 'selesai',
+                        'border-red-300': aiPhase() === 'gagal'
+                    }"
+                    >
+
+                    {{-- Judul + waktu berjalan --}}
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                                :class="{
+                                    'bg-[#F8EDEE] text-[#701A1E]': aiPhase() === 'antre' || aiPhase() === 'proses',
+                                    'bg-amber-50 text-amber-700': aiPhase() === 'ulang',
+                                    'bg-emerald-50 text-emerald-700': aiPhase() === 'selesai',
+                                    'bg-red-50 text-red-700': aiPhase() === 'gagal'
+                                }">
+                                <svg x-show="aiPhase() === 'antre' || aiPhase() === 'proses' || aiPhase() === 'ulang'" class="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                </svg>
+                                <svg x-show="aiPhase() === 'selesai'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                <svg x-show="aiPhase() === 'gagal'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-gray-900" aria-live="polite"
+                                x-text="{
+                                    antre: 'Menunggu giliran diproses',
+                                    proses: 'Memproses notulensi dengan AI',
+                                    ulang: 'Server AI sedang sibuk',
+                                    selesai: 'Draft notulensi siap',
+                                    gagal: 'Pemrosesan AI gagal'
+                                }[aiPhase()]"></p>
+                                <p class="text-xs text-gray-500">
+                                    <span x-text="title"></span>
+                                    <template x-if="audioDuration">
+                                        <span> &middot; audio <span x-text="formatDurasi(audioDuration)"></span></span>
+                                    </template>
+                                </p>
+                            </div>
+                        </div>
+                        <span x-show="aiPhase() !== 'selesai' && aiPhase() !== 'gagal'" class="shrink-0 text-xs font-semibold tabular-nums text-gray-500"
+                            x-text="formatDurasi(aiElapsed)"></span>
+                    </div>
+
+                    {{-- Stepper 3 tahap --}}
+                    <ol class="mt-5 grid grid-cols-3">
+                        <template x-for="(label, i) in ['Antrean', 'Transkrip & rangkum', 'Draft siap']" :key="i">
+                            <li class="relative flex flex-col items-center text-center">
+                                <div x-show="i < 2" class="absolute left-1/2 top-3.5 h-0.5 w-full"
+                                    :class="aiStepState(i) === 'done' ? 'bg-emerald-500' : 'bg-gray-200'"></div>
+                                <div class="relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold"
+                                    :class="{
+                                        'border-emerald-500 bg-emerald-500 text-white': aiStepState(i) === 'done',
+                                        'border-[#701A1E] bg-white text-[#701A1E]': aiStepState(i) === 'now',
+                                        'border-red-500 bg-white text-red-600': aiStepState(i) === 'error',
+                                        'border-gray-200 bg-white text-gray-400': aiStepState(i) === 'todo'
+                                    }">
+                                    <span x-text="aiStepState(i) === 'done' ? '✓' : (aiStepState(i) === 'error' ? '!' : i + 1)"></span>
+                                </div>
+                                <span class="mt-1.5 text-[11px]"
+                                    :class="aiStepState(i) === 'now' || aiStepState(i) === 'error' ? 'font-bold text-gray-900' : 'text-gray-500'"
+                                    x-text="label"></span>
+                            </li>
+                        </template>
+                    </ol>
+
+                    {{-- Bar berjalan: Gemini tidak memberi persentase, jadi tidak ditampilkan angka --}}
+                    <div x-show="aiPhase() === 'antre' || aiPhase() === 'proses'" class="relative mt-4 h-1.5 overflow-hidden rounded-full bg-gray-100">
+                        <div class="ai-bar-jalan"></div>
+                    </div>
+                    <p x-show="aiPhase() === 'proses'" class="mt-2 text-xs text-gray-500">
+                        Lama proses bergantung pada durasi audio. Rekaman panjang dapat memerlukan beberapa menit.
+                    </p>
+
+                    {{-- Pesan per kondisi --}}
+                    <div x-show="aiPhase() === 'ulang'" class="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-800" x-text="aiNotice"></div>
+
+                    <div x-show="aiPhase() === 'gagal'" class="mt-4 space-y-3">
+                        <div class="rounded-xl bg-red-50 px-4 py-3 text-xs text-red-700 whitespace-pre-line" x-text="aiError"></div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="transkripsikanAi()"
+                                    class="rounded-xl bg-[#701A1E] px-4 py-2 text-xs font-bold text-white hover:bg-[#581417] cursor-pointer">
+                                Coba Lagi
+                            </button>
+                            <button type="button" @click="tulisManual()"
+                                    class="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer">
+                                Tulis Manual
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="aiPhase() === 'selesai'" class="mt-4 flex flex-wrap items-center gap-3">
+                        <button type="button" @click="lihatDraft()"
+                                class="rounded-xl bg-[#701A1E] px-4 py-2 text-xs font-bold text-white hover:bg-[#581417] cursor-pointer">
+                            Lihat Draft
+                        </button>
+                        <span class="text-xs text-gray-500">Selesai dalam <span x-text="formatDurasi(aiFinishedIn)"></span></span>
+                    </div>
+
+                    <p x-show="aiPhase() === 'antre' || aiPhase() === 'proses' || aiPhase() === 'ulang'"
+                    class="mt-4 border-t border-gray-100 pt-3 text-[11px] text-gray-500">
+                        Halaman ini boleh ditutup. Proses tetap berjalan dan status tersimpan.
+                    </p>
+                </div>
 
                 <template x-if="transcriptNormalized || transcriptRaw">
                     <div class="border-t border-gray-100 pt-4 space-y-3">
@@ -708,14 +824,22 @@
                 aiConfigured: d.aiConfigured,
                 aiDriver: d.aiDriver,
                 transcriptStatus: d.transcriptStatus,
+                pollTimer: null,
+                audioDuration: d.audioDuration,
+                aiStartedAt: d.transcriptElapsed !== null ? Date.now() - d.transcriptElapsed * 1000 : null,
+                aiElapsed: 0,
+                aiFinishedIn: 0,
+                elapsedTimer: null,
+                aiJustFinished: false,
+                aiPanelClosed: false,
                 transcriptRaw: d.transcriptRaw,
                 transcriptNormalized: d.transcriptNormalized,
                 transcriptSegments: d.transcriptSegments || [],
                 showTranscript: false,
                 overwriteSummary: false,
                 transcribing: false,
-                aiError: '',
-                aiNotice: '',
+                aiError: d.transcriptStatus === 'failed' ? (d.transcriptError || '') : '',
+                aiNotice: ['pending', 'processing'].includes(d.transcriptStatus) ? (d.transcriptError || '') : '',
                 signatureData: d.signatureUrl,
 
                 busy: false,
@@ -730,8 +854,9 @@
 
                 init() {
                     this.$refs.editor.innerHTML = this.summary;
-                    if (this.mode === 'finalisasi') {
-                        this.$nextTick(() => this.initCanvas());
+                    if (this.isAiRunning()) {
+                        this.transcribing = true;
+                        this.mulaiPolling();
                     }
                 },
 
@@ -827,9 +952,9 @@
                 transcriptStatusLabel() {
                     switch (this.transcriptStatus) {
                         case 'completed': return 'Transkrip siap';
-                        case 'processing': return 'Memproses transkrip';
-                        case 'pending': return 'Menunggu transkrip';
-                        case 'failed': return 'Transkrip gagal';
+                        case 'processing': return 'Mentranskripsi & merangkum...';
+                        case 'pending': return 'Dalam antrean...';
+                        case 'failed': return 'Gagal diproses';
                         default: return 'Belum ditranskrip';
                     }
                 },
@@ -849,42 +974,139 @@
                     return `[${fmt(seg.start)} - ${fmt(seg.end)}]`;
                 },
 
+                isAiRunning() {
+                    return this.transcriptStatus === 'pending' || this.transcriptStatus === 'processing';
+                },
+
                 async transkripsikanAi() {
                     this.aiError = '';
                     this.aiNotice = '';
                     this.transcribing = true;
-                    this.transcriptStatus = 'processing';
+                    this.aiPanelClosed = false;
+                    this.aiJustFinished = false;
+                    this.aiStartedAt = Date.now();
 
                     try {
                         const res = await this.api('POST', '/meetings/' + this.meetingId + '/transcript/generate', {
                             overwrite_summary: this.overwriteSummary,
                         });
-                        const t = res.data?.transcript;
-                        const n = res.data?.meeting_note;
-
-                        if (t) {
-                            this.transcriptStatus = t.processing_status;
-                            this.transcriptRaw = t.raw_text || '';
-                            this.transcriptNormalized = t.normalized_text || '';
-                            this.transcriptSegments = Array.isArray(t.segments) ? t.segments : [];
-                            this.showTranscript = true;
-                        }
-
-                        if (n) {
-                            this.noteId = n.id;
-                            this.status = n.status;
-                            this.summary = n.summary || '';
-                            this.$refs.editor.innerHTML = this.summary;
-                            this.hasUnsavedChanges = false;
-                        }
-
-                        this.aiNotice = res.message || 'Transkripsi dan draf notulensi berhasil dibuat.';
+                        this.terapkanHasil(res.data?.transcript, res.data?.meeting_note);
                     } catch (e) {
-                        this.transcriptStatus = 'failed';
-                        this.aiError = e.message;
-                    } finally {
                         this.transcribing = false;
+                        this.aiError = e.message;
+                        return;
                     }
+
+                    if (this.isAiRunning()) {
+                        this.aiNotice = 'Audio sedang diproses di latar belakang. Halaman ini boleh ditinggalkan; status tetap tersimpan.';
+                        this.mulaiPolling();
+                    } else {
+                        this.transcribing = false;
+                        if (this.transcriptStatus === 'completed') this.aiJustFinished = true;
+                    }
+                },
+
+                mulaiPolling() {
+                    clearInterval(this.pollTimer);
+                    this.pollTimer = setInterval(() => this.cekStatus(), 4000);
+
+                    if (!this.aiStartedAt) this.aiStartedAt = Date.now();
+                    clearInterval(this.elapsedTimer);
+                    const tick = () => { this.aiElapsed = Math.max(0, Math.floor((Date.now() - this.aiStartedAt) / 1000)); };
+                    tick();
+                    this.elapsedTimer = setInterval(tick, 1000);
+                },
+
+                hentikanTimer() {
+                    clearInterval(this.pollTimer);
+                    clearInterval(this.elapsedTimer);
+                    this.aiFinishedIn = this.aiElapsed;
+                },
+
+                aiPhase() {
+                    if (this.aiPanelClosed) return null;
+                    switch (this.transcriptStatus) {
+                        case 'pending': return this.aiNotice.startsWith('Percobaan') ? 'ulang' : 'antre';
+                        case 'processing': return 'proses';
+                        case 'failed': return 'gagal';
+                        case 'completed': return this.aiJustFinished ? 'selesai' : null;
+                        default: return null;
+                    }
+                },
+
+                aiStepState(i) {
+                    const phase = this.aiPhase();
+                    const now = { antre: 0, proses: 1, ulang: 1, gagal: 1, selesai: 3 }[phase] ?? 0;
+                    if (i < now) return 'done';
+                    if (i === now) return phase === 'gagal' ? 'error' : 'now';
+                    return 'todo';
+                },
+
+                formatDurasi(detik) {
+                    const s = Math.max(0, Math.round(detik || 0));
+                    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), d = s % 60;
+                    const pad = (n) => String(n).padStart(2, '0');
+                    return h > 0 ? `${h}:${pad(m)}:${pad(d)}` : `${pad(m)}:${pad(d)}`;
+                },
+
+                lihatDraft() {
+                    this.aiJustFinished = false;
+                    this.scrollToStepTarget('tahap-draft-editor');
+                },
+
+                tulisManual() {
+                    this.aiPanelClosed = true;
+                    this.mode = 'edit';
+                    this.$nextTick(() => this.scrollToStepTarget('tahap-draft-editor'));
+                },
+
+                async cekStatus() {
+                    let res;
+                    try {
+                        res = await this.api('GET', '/meetings/' + this.meetingId);
+                    } catch (e) {
+                        return; // gangguan sesaat, coba lagi pada interval berikutnya
+                    }
+
+                    this.terapkanHasil(res.data?.transcript, res.data?.meeting_note);
+
+                    if (this.isAiRunning()) return;
+
+                    this.hentikanTimer();
+                    this.transcribing = false;
+                    if (this.transcriptStatus === 'completed') this.aiJustFinished = true;
+                },
+
+                terapkanHasil(t, n) {
+                    if (!t) return;
+
+                    this.transcriptStatus = t.processing_status;
+
+                    if (t.processing_status === 'failed') {
+                        this.aiNotice = '';
+                        this.aiError = t.processing_error || 'Pemrosesan AI gagal. Silakan coba lagi.';
+                        return;
+                    }
+
+                    if (t.processing_status !== 'completed') {
+                        if (t.processing_error) this.aiNotice = t.processing_error;
+                        return;
+                    }
+
+                    this.transcriptRaw = t.raw_text || '';
+                    this.transcriptNormalized = t.normalized_text || '';
+                    this.transcriptSegments = Array.isArray(t.segments) ? t.segments : [];
+                    this.showTranscript = true;
+
+                    if (n && !this.hasUnsavedChanges) {
+                        this.noteId = n.id;
+                        this.status = n.status;
+                        this.summary = n.summary || '';
+                        this.$refs.editor.innerHTML = this.summary;
+                    }
+
+                    this.aiError = '';
+                    this.aiNotice = 'Draft siap direview.';
                 },
 
                 salinTranskripKeEditor() {
@@ -1053,7 +1275,7 @@
 
                 unduhPdf() {
                     if (!this.canExport()) return;
-                    window.print();
+                    window.location.href = '/meetings/' + this.meetingId + '/note/' + this.noteId + '/pdf';
                 },
 
                 unduhDocx() {
